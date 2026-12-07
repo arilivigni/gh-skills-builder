@@ -227,6 +227,48 @@ class ContentPolicyTests(unittest.TestCase):
                 self.assert_failure(error)
         path.write_text(original)
 
+    def test_extra_or_renamed_grading_jobs_are_rejected(self):
+        path = self.root / validator.CONTRACT
+        original = path.read_text()
+        extra_job = (
+            "  custom_grading:\n"
+            "    runs-on: ubuntu-latest\n"
+            "    needs: [find_exercise]\n"
+            "    steps:\n"
+            "      - run: python3 grader.py\n\n"
+        )
+        transition = "  post_next_step_content:\n    name: Post next step content\n    needs: [find_exercise, check_step_work]"
+        self.assertIn(transition, original)
+        for label, variant in (
+            ("renamed", original.replace("check_step_work", "custom_grading")),
+            ("extra", original.replace(transition, extra_job + transition.replace(
+                "check_step_work]", "check_step_work, custom_grading]",
+            ))),
+        ):
+            with self.subTest(variant=label):
+                path.write_text(variant)
+                validator.failures.clear()
+                validator.check_workflow_policy()
+                self.assert_failure("unsupported workflow job role")
+        path.write_text(original)
+
+    def test_transition_jobs_cannot_hide_custom_checks(self):
+        path = self.root / validator.CONTRACT
+        original = path.read_text()
+        for old, new, error in (
+            ("uses: actions/checkout@v6", "uses: actions/github-script@v8", "unsupported transition action"),
+            ("run: gh workflow enable \"Step 1\"", "run: python3 grader.py", "unsupported transition command"),
+            ("run: gh workflow enable \"Step 1\"", "run: gh workflow enable \"Step 1\" && python3 grader.py",
+             "unsupported transition command"),
+        ):
+            with self.subTest(replacement=new):
+                self.assertIn(old, original)
+                path.write_text(original.replace(old, new, 1))
+                validator.failures.clear()
+                validator.check_workflow_policy()
+                self.assert_failure(error)
+        path.write_text(original)
+
     def test_invented_toolkit_workflow_is_rejected(self):
         self.mutate(
             validator.CONTRACT,
@@ -357,9 +399,10 @@ class ContentPolicyTests(unittest.TestCase):
         manifest = self.root / validator.SNAPSHOT
         original = manifest.read_text()
         manifest.unlink()
-        with contextlib.redirect_stdout(io.StringIO()) as output:
-            validator.check_snapshot(today=date(2026, 12, 7))
+        with patch("sys.argv", ["validate-content.py"]), contextlib.redirect_stdout(io.StringIO()) as output:
+            self.assertEqual(0, validator.main(), output.getvalue())
         self.assertIn("warning: snapshot provenance", output.getvalue())
+        self.assertIn("Content validation passed", output.getvalue())
         manifest.write_text(original)
         data = json.loads(original)
         data["reviewed_on"] = "2020-01-01"
@@ -370,6 +413,18 @@ class ContentPolicyTests(unittest.TestCase):
         self.assertIn("stale", output.getvalue())
         self.assertIn("missing commit SHA", output.getvalue())
         self.assertEqual([], validator.failures)
+
+    def test_readme_links_still_reject_missing_required_targets_and_escapes(self):
+        path = self.root / "README.md"
+        original = path.read_text()
+        for target in ("skills/missing/SKILL.md", "../outside.md"):
+            with self.subTest(target=target):
+                path.write_text(original + f"\n[Broken reference]({target})\n")
+                validator.failures.clear()
+                with patch("sys.argv", ["validate-content.py"]), contextlib.redirect_stdout(io.StringIO()):
+                    self.assertEqual(1, validator.main())
+                self.assert_failure("[readme-link]")
+        path.write_text(original)
 
     def test_missing_material_fails_even_though_provenance_is_advisory(self):
         (self.root / "skills/github-skills-outline/references/outline-quality-rubric.md").unlink()

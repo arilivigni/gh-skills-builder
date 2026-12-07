@@ -342,7 +342,8 @@ This plugin follows strict semantic versioning:
 - root `plugin.json` syntax, Agent Plugins v1.0.0 fields and schema identifier, and absence of legacy manifests
 - Copilot agent discovery under `com.github.copilot/agents/` and skill discovery under `skills/`
 - agent and skill frontmatter parsed as YAML, with non-empty top-level `name` and `description` strings (including indented, folded, and literal descriptions)
-- local markdown links in `README.md`
+- local markdown links in `README.md` through the content validator (missing optional snapshot
+  provenance warns; missing required targets still fail)
 - content consistency via `scripts/validate-content.py`
 - packaging regression tests via `python3 -m unittest discover -s scripts -p 'test_*.py'`
 
@@ -373,8 +374,9 @@ It checks that:
 | Badge blocks | A prompt or terminal badge split from its blockquote, missing the bare `>` line, using alt text other than `Static Badge`, or followed by the wrong fence language (`prompt` for Prompt and CLI Prompt, `bash` for Terminal). |
 | Pinned tag resolves (`--online`) | Pinning a draft release, whose git tag does not exist and which breaks every generated workflow. |
 | Lifecycle policy | Missing owner hard stop, bootstrap creation/push ownership, transfer/public-release gates, allowlist, severity mapping, interview or cleanup clauses; unsafe automatic bootstrap pushes or creation commands in publish. |
-| Executable grading skeletons | Non-allowlisted actions/commands, missing START/END markers, results rows, failure gate or grading dependency; lost start push/guard. |
+| Executable grading skeletons | Extra/renamed job roles, non-allowlisted grading or transition actions/commands, missing START/END markers, results rows, failure gate or grading dependency; lost start push/guard. |
 | Bundled references | Missing teaching material or changed lint/spell configuration. Stale or missing provenance emits a warning, not a failure. |
+| README links | Missing local targets or links escaping the plugin root. The optional snapshot manifest is handled by the warning-only provenance check. |
 | Version and eval coverage | README/manifest/eval version mismatch or missing required behavioral scenarios. |
 
 These are deterministic content and skeleton checks, not a proof of model adherence or a live exercise

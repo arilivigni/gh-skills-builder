@@ -21,6 +21,7 @@ import sys
 import textwrap
 from datetime import date
 from pathlib import Path
+from urllib.parse import urlparse
 
 ROOT = Path(__file__).resolve().parent.parent
 AGENT_PLUGIN_SCHEMA = "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json"
@@ -860,6 +861,12 @@ def check_workflow_policy() -> None:
 
     text = required_text(CONTRACT, "workflow-policy")
     seen_workflows: set[str] = set()
+    workflow_jobs = {
+        "start_exercise": "start-exercise.yml",
+        "find_exercise": "find-exercise-issue.yml",
+        "finish_exercise": "finish-exercise.yml",
+    }
+    transition_jobs = {"post_next_step_content", "post_review_content"}
     for match in re.finditer(r"^```yaml\n(.*?)^```$", text, flags=re.DOTALL | re.MULTILINE):
         block = match.group(1)
         try:
@@ -872,15 +879,50 @@ def check_workflow_policy() -> None:
         if not isinstance(jobs, dict) or any(not isinstance(job, dict) for job in jobs.values()):
             fail("workflow-policy", "jobs must map names to job objects")
             continue
-        for job in jobs.values():
-            if "uses" not in job:
+        for job_name, job in jobs.items():
+            if job_name not in workflow_jobs and job_name not in transition_jobs and job_name != "check_step_work":
+                fail("workflow-policy", f"unsupported workflow job role {job_name}; grading belongs in check_step_work")
                 continue
-            target = str(job["uses"]).partition("@")[0]
-            workflow = target.removeprefix("skills/exercise-toolkit/.github/workflows/")
-            if workflow not in TOOLKIT_WORKFLOWS:
-                fail("workflow-policy", f"unsupported reusable workflow {target}; use toolkit start/find/finish")
-            else:
-                seen_workflows.add(workflow)
+            if "uses" in job:
+                target = str(job["uses"]).partition("@")[0]
+                workflow = target.removeprefix("skills/exercise-toolkit/.github/workflows/")
+                if (not target.startswith("skills/exercise-toolkit/.github/workflows/")
+                        or workflow not in TOOLKIT_WORKFLOWS):
+                    fail("workflow-policy", f"unsupported reusable workflow {target}; use toolkit start/find/finish")
+                elif workflow_jobs.get(job_name) != workflow:
+                    fail("workflow-policy", f"{job_name} cannot call {workflow}; keep the canonical job roles")
+                else:
+                    seen_workflows.add(workflow)
+                if "steps" in job:
+                    fail("workflow-policy", f"reusable job {job_name} must not contain inline steps")
+                continue
+            if job_name in workflow_jobs:
+                fail("workflow-policy", f"{job_name} must call its toolkit reusable workflow, not inline steps")
+                continue
+            if job_name == "check_step_work":
+                continue
+            steps = job.get("steps", [])
+            if not isinstance(steps, list) or any(not isinstance(step, dict) for step in steps):
+                fail("workflow-policy", "transition steps must be a list of step objects")
+                continue
+            for step in steps:
+                if ("uses" in step) == ("run" in step):
+                    fail("workflow-policy", "each transition step must have either uses or run")
+                if "uses" in step:
+                    action, _, pin = str(step["uses"]).partition("@")
+                    if action not in INFRASTRUCTURE_ACTIONS:
+                        fail("workflow-policy", f"unsupported transition action {step['uses']}; no grading outside check_step_work")
+                    if not pin:
+                        fail("workflow-policy", f"unpinned action {step['uses']}")
+                if "run" in step:
+                    command = step["run"]
+                    if not isinstance(command, str) or not command.strip() or any(
+                        re.fullmatch(
+                            r'gh workflow (?:enable "Step [1-9]\d*"|disable "\$\{\{\s*github\.workflow\s*\}\}")',
+                            line.strip(),
+                        ) is None for line in command.splitlines()
+                    ):
+                        fail("workflow-policy", "unsupported transition command; only canonical enable/disable commands may run")
         if "find_exercise" in jobs:
             if expression_body(jobs["find_exercise"].get("if")) != INITIALIZATION_GUARD:
                 fail("workflow-policy", "learner steps must guard branch initialization, not a workflow run number")
@@ -1067,6 +1109,27 @@ def check_reference_configs() -> None:
             fail("references", f"{name} config differs from the bundled policy")
 
 
+def check_readme_links() -> None:
+    root = ROOT.resolve()
+    text = required_text("README.md", "readme-link")
+    for target in re.findall(r"\[[^\]]+\]\(([^)]+)\)", text):
+        clean = target.strip()
+        if not clean or clean.startswith(("#", "http://", "https://", "mailto:")):
+            continue
+        path_part = urlparse(clean).path
+        if not path_part:
+            continue
+        resolved = (root / path_part.lstrip("/")).resolve()
+        try:
+            relative = resolved.relative_to(root)
+        except ValueError:
+            fail("readme-link", f"link escapes repository root: {clean}")
+            continue
+        # Optional provenance is reported by check_snapshot, not a mandatory link target.
+        if not resolved.exists() and relative != SNAPSHOT:
+            fail("readme-link", f"broken local link target: {clean}")
+
+
 def check_policy_evals() -> None:
     try:
         document = json.loads(read(ROOT / "evals/evals.json"))
@@ -1140,6 +1203,7 @@ def main() -> int:
     check_workflow_policy()
     check_snapshot()
     check_reference_configs()
+    check_readme_links()
     check_policy_evals()
 
     if args.online:
