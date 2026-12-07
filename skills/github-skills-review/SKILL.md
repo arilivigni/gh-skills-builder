@@ -9,9 +9,10 @@ Use this skill to review an exercise draft with a high signal-to-noise ratio.
 
 ## Report-only boundary
 
-Do not edit exercise files, apply fixes, or change repository or remote state during review, even when edit
-and command tools are available. Use inspection and validation that do not modify the exercise; if a check
-requires changes or a live exercise run, report it as unverified rather than performing it during review.
+By default, do not edit exercise files, apply fixes, or change repository or remote state during review,
+even when edit and command tools are available. Use inspection and validation that do not modify the
+exercise; report live behavior as unverified unless the user opts in to the separate live-test mode below.
+Live-test consent permits only the explicitly scoped throwaway copy, never changes to the source exercise.
 After reporting findings and proposed fixes, stop and wait for the user to choose which fixes to apply.
 Approved fixes belong to a separate bootstrap round, followed by another review.
 
@@ -33,7 +34,54 @@ the exercise is not independent review.
    does not hide the rest, and report each failure using the severity guide below. List any check you could
    not run under `Unverified checks`.
 7. Check tests or validation docs.
-8. Report only findings that affect learning, reliability, safety, accessibility, or publication.
+8. Apply the bundled [review checklist](references/review-checklist.md),
+   [authoring guidance](../github-skills-bootstrap/references/exercise-authoring.md),
+   [check policy](../github-skills-bootstrap/references/check-policy.md), and
+   [repository settings](../github-skills-publish/references/repository-settings.md).
+9. Run installed lint/spell tools with bundled configs, then perform the **final learner-role sanity pass**.
+   Read the steps literally without supplying unstated maintainer knowledge.
+10. Report only findings that affect learning, reliability, safety, accessibility, or publication.
+
+## Optional lint and spelling checks
+
+Resolve `REF` to this installed skill's absolute `references` directory; run from the exercise root.
+These configurations stay in the plugin. **Nothing is added to the exercise repository**: no config
+copies, dependencies or auto-fixes. Run checks independently so one finding does not hide another.
+Missing tools are **skipped**, not failures. Findings are ADVISORY; a tool/configuration crash is reported
+as an unverified check, never a successful lint run. Do not install tools automatically.
+
+```bash
+if command -v markdownlint >/dev/null 2>&1; then
+  markdownlint --config "$REF/markdownlint.json" README.md '.github/**/*.md'
+else
+  echo "Skipped: markdownlint is not installed"
+fi
+if command -v cspell >/dev/null 2>&1; then
+  cspell lint --config "$REF/cspell.json" --no-progress README.md '.github/**/*.md'
+else
+  echo "Skipped: cspell is not installed"
+fi
+if command -v prettier >/dev/null 2>&1; then
+  prettier --config "$REF/prettier.json" --check README.md '.github/**/*.{md,yml,yaml}'
+else
+  echo "Skipped: prettier is not installed"
+fi
+```
+
+## Opt-in live-test mode
+
+Default review stays report-only. Offer, never automatically start, a live smoke test in a throwaway
+**PRIVATE** copy in the authenticated user's own handle. Explain that private repositories consume Actions
+minutes. Follow the [testing guide](references/testing-guide.md) for consent, source protection and evidence.
+
+Smoke checks: start workflow runs, welcome issue and step 1 post, step 1 grading fails on untouched content,
+then passes after the approved learner activity. If step 1 is ungraded, report grading as not applicable,
+not passed. Offer an optional full walkthrough of every step; **ask before each step's actions**.
+Record everything created in a persistent manifest: repositories, branches, issues, pull requests and
+workflow runs, including indirect automation outputs. Ask before cleanup, list the manifest inventory,
+**default to keep**, and require explicit confirmation of the exact artifacts. Never delete the exercise
+repository itself or anything the run did not create. `act` can supplement offline grading smoke tests,
+not prove live issue/workflow behavior.
 
 ## Rubric
 
@@ -86,9 +134,9 @@ Every step follows the contract's Step and activity rules, so learners meet the 
 - If `check_step_work` exists, `post_next_step_content.needs` includes it; if it was removed, `needs` is back
   to `[find_exercise]`.
 - The start workflow is guarded with `if: !github.event.repository.is_template`.
-- The start workflow has a real first-run trigger, not only `workflow_dispatch`, unless the README explicitly
-  tells the learner to start it manually. A README promising an automatic start with no event behind it
-  leaves the learner on an apparently broken repository.
+- The start workflow keeps `push` enabled with the contract's `paths` filter. No learner-step workflow
+  triggers on `main` without `paths` or `github.run_number != 1`; existing-file transitions also guard
+  the initial copy. Never put that first-run exclusion on Step 0.
 - No placeholder text remains in `README.md` or `.github/`: not only `replace-me`, but bare skeleton tokens
   (`OWNER`, `REPO`, `ORG`, `TITLE`, `FEATURE`, `VISIBILITY`) and bracketed slots such as `[Step name]`.
 - `### How to start this exercise` contains exactly one Copy Exercise badge, copied from the
@@ -114,6 +162,9 @@ Every step follows the contract's Step and activity rules, so learners meet the 
 
 ### Validation reliability
 
+- Only allowlisted check actions are used, except exact user-approved exceptions recorded in the outline.
+  Flag every exception; an unapproved custom check is BLOCKING. Inspect inline commands, local actions
+  and every job for disguised grading, not only actions inside `check_step_work`.
 - Checks verify the intended behavior.
 - Failing states produce actionable messages.
 - Success criteria are neither too loose nor too brittle.
@@ -121,20 +172,23 @@ Every step follows the contract's Step and activity rules, so learners meet the 
 - Template variables render as intended. `GrantBirki/comment` renders a step file only when the step that
   posts it passes `vars:`. Without `vars:`, `{{ name }}` reaches the learner literally. With `vars:`, a name
   that was not passed renders empty, and a `${{ ... }}` snippet outside `{% raw %}` tags is mangled.
-- Every grading check uses `continue-on-error: true` with a matching `results_table` row, and the job closes
-  with `if: contains(steps.*.outcome, 'failure')`.
+- Every grading check uses `continue-on-error: true` with a matching `results_table` row from the toolkit's
+  `step-results-table.md`, between START/END practical-check markers; the job closes with
+  `if: contains(steps.*.outcome, 'failure')` and `exit 1`.
 
 ### Workflow safety
 
 - Workflow permissions are least-privilege and granted per job, not workflow-wide. A workflow-level grant
   applies to every job, so check that the learner-triggered grading job does not inherit `actions: write`
-  from the job that toggles workflows, and does not hold `contents: write` unless it actually commits.
+  from the job that toggles workflows, and must not hold `contents: write`.
 - Automation does not overwrite learner or maintainer work unexpectedly.
 - Issue comments use stable markers if they are updated. Any `find-comment` feeding an `edit-mode: replace`
-  is scoped by `comment-author` and `body-includes`, so it cannot overwrite a learner's comment.
+  is scoped by `comment-author` and a body filter, so it cannot overwrite a learner's comment. The filter
+  must match watching, checking and current-step result states so a failed attempt updates the same comment.
 - Repository-specific links are rendered safely.
 - Step 0/start behavior does not require manual workflow disabling and leaves expected step workflows off.
-- Exercise workflows are disabled by default before publication and only run as the learner progresses.
+- All source-template workflows are disabled before publication. This is separate from the learner copy:
+  Step 0 initializes the copy by disabling numbered workflows and enabling Step 1.
 
 ### Accessibility and maintainability
 
@@ -166,6 +220,13 @@ way. Rank other findings by their effect on learning, reliability, safety, acces
 
 | Finding | Report under |
 | --- | --- |
+| An unapproved custom check, including disguised inline/local grading | Blocking findings |
+| Mixed or unpinned toolkit references, or a pinned tag that does not resolve | Blocking findings |
+| Exercise not in the authenticated user's own handle before publish | Blocking findings |
+| More than 5 steps or more than one issue | Important findings |
+| First step is not easy; tone/format violations; missing repository settings | Important findings |
+| Lint, spelling or formatter findings | Advisory findings |
+| Duration outside 30-60 minutes | Advisory findings |
 | A step without a Theory block that has content, or without an activity | Blocking findings |
 | A missing Copy Exercise badge, or one whose `template_owner` or `template_name` does not name the published repository | Blocking findings |
 | Inconsistent activity headings: a numbered lone activity, mixed or skipped numbers, a missing title, or `:keyboard:` | Important findings |
@@ -175,10 +236,14 @@ way. Rank other findings by their effect on learning, reliability, safety, acces
 | A badge separated from its block, a wrong fence language, or a restyled prompt or terminal badge | Important findings |
 | A template variable that shows literally, renders empty, or mangles a `${{ ... }}` snippet | Important findings |
 | A restyled Copy Exercise image, a second copy button, a link that lacks `owner=%40me`, `name=skills-<template_name>`, or `description=Exercise:+<Title>`, or a `visibility` that differs from the exercise's own | Important findings |
-| A final workflow named `N-last-step.yml`, or a missing or misplaced `# Last step of the exercise` marker | Nice to improve |
-| A `template_name` that differs from the repository name only in case | Nice to improve |
-| A missing README footer, or a footer year that does not match `LICENSE` | Nice to improve |
-| Extra `###` sections besides the Theory and activities, or a reworded Mona instruction | Nice to improve |
+| A final workflow named `N-last-step.yml`, or a missing or misplaced `# Last step of the exercise` marker | Important findings |
+| A `template_name` that differs from the repository name only in case | Advisory findings |
+| A missing README footer, or a footer year that does not match `LICENSE` | Important findings |
+| Extra `###` sections besides the Theory and activities, or a reworded Mona instruction | Important findings |
+
+Use the labels **BLOCKING**, **IMPORTANT**, and **ADVISORY** consistently. For a legacy already-private
+`skills` repository, record that it is on the publish-only finalization path, not a pre-publish bootstrap
+candidate; never use that exception to authorize editing it. Missing access/settings evidence is unverified.
 
 ## Output format
 
@@ -189,11 +254,15 @@ way. Rank other findings by their effect on learning, reliability, safety, acces
 
 ## Important findings
 
-## Nice to improve
+## Advisory findings
+
+## Approved check exceptions
 
 ## Suggested validation
 
 ## Unverified checks
+
+## Live-test evidence and cleanup decision
 ```
 
 If no issues are found in a category, say `None`.

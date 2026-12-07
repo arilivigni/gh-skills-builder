@@ -1,0 +1,7 @@
+{
+  "version": "0.2",
+  "language": "en",
+  "words": ["Birki", "Mergington", "professortocat", "keyphrase"],
+  "ignoreRandomStrings": true,
+  "useGitignore": true
+}

@@ -1,6 +1,6 @@
 ---
 name: github-skills-bootstrap
-description: "Bootstrap a GitHub Skills exercise repository from an approved outline, following the skills/exercise-template layout: a README with the Copy Exercise badge, .github/workflows/0-start-exercise.yml, numbered .github/steps/N-step.md files with matching N-step.yml workflows, and .github/steps/x-review.md. Use this when the user asks to create exercise files, step Markdown, issue templates, GitHub Actions workflows, validation scripts, starter content, or repository structure for a GitHub Skills-style learning experience."
+description: "Bootstrap GitHub Skills exercise content in the authenticated user's own handle from an approved outline, using the template layout and allowlisted grading checks. Use for exercise files, step Markdown, GitHub Actions workflows, starter content, or repository structure; refuse non-personal owners before writing."
 ---
 
 # Bootstrap GitHub Skills exercise
@@ -10,8 +10,26 @@ Use this skill when an outline is approved and the user wants repository content
 > [!IMPORTANT]
 > Read `references/exercise-template-contract.md` before writing files. It holds the exact file names,
 > workflow skeletons, reusable workflow inputs and outputs, action pins, chaining rules, and Markdown
-> skeletons implemented by `skills/exercise-template` and `skills/exercise-toolkit`. Follow it unless the
-> target repository intentionally diverges, and say so when you diverge.
+> skeletons implemented by `skills/exercise-template` and `skills/exercise-toolkit`. Also read the bundled
+> [authoring guidance](references/exercise-authoring.md) and [check policy](references/check-policy.md).
+> Existing conventions never override the personal-owner hard stop or allowlist/exception policy.
+
+## Personal-handle hard stop
+
+Before writing **any** exercise content, resolve `gh api user --jq .login` and the selected repository's
+actual owner with `gh repo view --json name,owner,url`. Compare the owner login case-insensitively with
+the authenticated login; verify it is a personal account. Do not infer identity from Git config.
+If authentication or ownership cannot be verified, stop.
+
+Bootstrap creates exercise content only in the user's **own handle**. Hard stop for any other owner,
+including `github` and `skills`, other organizations, or another person's account. **No override flag.**
+Do not write files, create repositories, push, or offer to bypass this rule. Explain how to select an
+author-owned workspace instead. A future `skills` destination is not the build owner.
+
+For a directory without a remote, require an explicitly confirmed `LOGIN/NAME` personal target matching
+the authenticated login, record it in the outline, and check it again before later rounds. No remote
+creation is implied; publication owns repository creation. For legacy private repositories already in
+`skills`, only the publish finalization path is available; bootstrap still refuses.
 
 ## Preconditions
 
@@ -22,11 +40,17 @@ Do not start until you have:
    with each activity's troubleshooting tips planned.
 3. A decision for each step on whether it is graded and what the grading check asserts.
 4. An approved exercise title and repository name from the outline's Exercise identity section.
+5. A verified personal build owner, at most 5 steps, a single issue, an easy first step and a 30-60 minute
+   target. Resolve oversized designs through outline, not by quietly adding steps.
+
+Run the short [bundled interview protocol](../github-skills-orchestrate/references/interview-protocol.md)
+only for unresolved choices: owner, toolkit tag, graded steps and exact approved exceptions. Use numbered
+questions with recommendations that "yes" accepts; look up facts rather than asking for them.
 
 If the outline is missing a Theory or an Activity for any step, or has no approved title and repository
 name, stop and resolve it with the user. Do not invent filler content or pick a name on the user's behalf.
 
-## First inspect the repo
+## Inspect the personal repository
 
 Before editing, identify existing conventions:
 
@@ -36,9 +60,9 @@ Before editing, identify existing conventions:
 - Whether reusable local actions or scripts already render Markdown templates.
 - Existing test commands or workflow harnesses.
 
-Reuse established patterns. Keep learner-facing copy concise, encouraging, and action-oriented, and
-maintainer-facing logic explicit and testable. Prefer shared local actions or scripts for repeated rendering
-or validation. When a test harness exists, add appropriate tests, fixtures, or a maintainer validation script.
+Reuse established patterns that satisfy the check policy. Keep learner-facing copy concise, encouraging,
+present-tense and action-oriented, and maintainer-facing logic explicit and testable. Use "repository",
+not "repo", in learner prose. Do not add local grading actions or custom validation scripts.
 Do not overwrite learner or maintainer edits after bootstrap unless the user explicitly requests regeneration.
 
 ## Repository shell (first action)
@@ -53,9 +77,9 @@ gives later rounds and resumption a durable record of the outline:
 3. Fill the Copy Exercise badge from the Exercise identity, following the contract's Copy Exercise badge
    rules. Keep the badge markup and image exactly as the skeleton has them and change only the link:
    `template_name` is the approved repository name, `name` is `skills-<repository name>`, and `description`
-   is `Exercise:+` followed by the approved title with words joined by `+`. Use the target owner for
-   `template_owner` when the outline names one; otherwise ask the user. If the owner is still undecided,
-   leave the `OWNER` token in place and report it, so the no-placeholder gate catches it before publish.
+   is `Exercise:+` followed by the approved title with words joined by `+`. Use the verified personal
+   build owner for `template_owner`, not a future organization destination. Publish rewrites it before
+   a transfer.
 4. End the README with the skeleton's footer, using the year and copyright holder from the `LICENSE`
    copyright line, or the current year when that line has none. For a new standalone repository without a
    `LICENSE`, first create the MIT `LICENSE` with the copyright holder named in the outline's Exercise
@@ -77,7 +101,7 @@ Work in this order so each file can reference something that already exists:
 6. `.github/workflows/N-step.yml` for each intermediate step.
 7. The final `.github/workflows/N-step.yml`, named `Step N # Last step of the exercise`, which posts the
    review.
-8. Grading jobs, local actions, or scripts.
+8. Inline grading jobs using only allowlisted checks or exact recorded, approved implementations.
 9. Maintainer validation notes.
 
 ## Required file set
@@ -132,7 +156,8 @@ their answer to every toolkit reference in the repository.
 
 ## Workflow structure expectations
 
-Follow the standard job shape from the contract reference:
+Follow the standard inline job shape from the contract reference. The toolkit has only start/find/finish
+reusable workflows; do not invent reusable grading or transition workflows.
 
 - `find_exercise` to locate the learner issue and its number/URL.
 - optional `check_step_work` for grading and targeted feedback.
@@ -141,6 +166,13 @@ Follow the standard job shape from the contract reference:
 If `check_step_work` is present, include it in `post_next_step_content.needs`. If you remove it, reduce
 `needs` back to `[find_exercise]`.
 
+Use only the four allowlisted actions in [check policy](references/check-policy.md).
+For any unsupported assertion, mark the step UNGRADED unless a specific user-approved exception is recorded
+in the outline. Bootstrap never invents custom grading scripts, even for an exception: obtain the exact
+user-supplied or separately approved implementation first. Wrap practical checks and the results table in
+`# START: Check practical exercise` / `# END: Check practical exercise` markers. Use `GrantBirki/comment`
+for comments.
+
 ## Workflow design guidance
 
 - Use least-privilege `permissions` per the contract reference matrix. Grant them per job, not workflow-wide:
@@ -148,26 +180,29 @@ If `check_step_work` is present, include it in `post_next_step_content.needs`. I
   `actions: write` from the job that toggles workflows.
 - Pin every action and reusable workflow. Use one `skills/exercise-toolkit` ref across the whole repository;
   the default is `v0.9.3`. Never pin a draft release, whose tag does not exist.
-- Only `Step 0` is enabled on a fresh copy. Every other step workflow ships disabled and is enabled by the
-  previous step.
-- Guard the start workflow with `if: !github.event.repository.is_template`.
+- Source-template workflows are all disabled at publish. A fresh learner copy runs Step 0, which
+  initializes numbered workflows to disabled and enables Step 1; each step then enables the next.
+- Guard the start workflow with `if: !github.event.repository.is_template` and keep `push` enabled.
+  Keep the contract's start `paths` filter; never add a first-run exclusion to Step 0.
 - Make check workflows fail helpfully before they pass. Every check uses `continue-on-error: true` and a row
   in the `step-results-table.md` `results_table`, with a stable `id` and a closing
   `if: contains(steps.*.outcome, 'failure')` failure step.
 - Update the existing feedback comment via `peter-evans/find-comment` rather than posting duplicates. Always
-  scope the lookup with `comment-author` and `body-includes`: a bare `direction: last` returns whatever was
+  scope the lookup with `comment-author` and the contract's `body-regex` for watching/checking/current-step
+  results, so failed attempts can be retried. A bare `direction: last` returns whatever was
   posted most recently, so `edit-mode: replace` can overwrite a learner's own comment.
 - Avoid hardcoded repository-specific URLs in source Markdown; render them at runtime.
 - Prevent one-shot bootstrap workflows from overwriting legitimate later edits.
-- Use `paths` filters on push-based triggers where practical to avoid accidental transitions from unrelated
-  commits.
+- No workflow may trigger on `main` without a `paths` filter or `github.run_number != 1` guard.
+  Learner steps editing existing starter files also need the first-run guard. Use the bundled transition
+  table to choose the real learner event and prevent bot-comment loops.
 - Ensure the last step finishes the exercise instead of enabling a non-existent next step. Name its
   workflow `N-step.yml` like every other step, not `N-last-step.yml`, and mark only its name line:
   `name: Step N # Last step of the exercise`.
 
-Confirm the first-run path works from a fresh repository copy and each grading workflow fails with useful
-feedback before it passes. Make completion behavior explicit: close the issue, comment success, open the
-next issue, or show the final result as appropriate.
+Check the first-run path and fail/pass logic locally; record live behavior as unverified unless an
+explicitly authorized review test provides evidence. Finish the single issue with the toolkit; never open
+a second lesson issue.
 
 ## Step and activity requirements
 
@@ -315,10 +350,11 @@ Do not report the bootstrap as done until all of these hold:
     exercise). The README ends with a `---` rule and the `&copy;` footer, whose year matches the `LICENSE`
     copyright year.
 12. The README title matches the approved exercise title, and the badge's `template_owner` and
-    `template_name` are the publishing owner and the approved repository name.
-13. The start workflow has a real first-run trigger enabled, not only `workflow_dispatch` — or the README
-    explicitly tells the learner to start the exercise by running the workflow manually. The advertised
-    "copy and wait" start path must have an event behind it.
+    `template_name` are the verified personal build owner and approved repository name until publish.
+13. The start workflow keeps `push` enabled and the `is_template` guard. The advertised "copy and wait"
+    start path must have an event behind it.
+14. Check actions obey the allowlist; every exception has exact recorded user approval. No invented custom
+    grading scripts, extra issues, or more than 5 steps are introduced.
 
 The contract reference includes a copy-ready command block that mechanically verifies gates 1 through 11.
 Gates 12 and 13 are judgement calls and need a human read.

@@ -1,5 +1,32 @@
 Design, build, review, and publish GitHub Skills-style exercises with one coordinating agent and five Agent Skills for learner journeys, workflow-backed validation, and release readiness.
 
+Current plugin version: **3.1.0**
+
+## Behaviour changes in 3.1.0
+
+- **Personal-handle start rule:** bootstrap verifies the authenticated `gh` login and refuses every other
+  owner, including `github` and `skills`, before writing. There is no override. The start workflow still
+  keeps `push` enabled and the `is_template` guard.
+- **Destination-first publishing:** choose private transfer from your handle to `skills`, keep the exercise
+  in your handle/another organization, or finalize an existing private `skills` repository read-only.
+  The `skills` path checks creation permission, applies author settings and rewrites the badge **before**
+  transferring with the name unchanged. It never creates in `skills` and stops at private; maintainers
+  handle organization settings and any later public release.
+- **Check allowlist:** use toolkit `file-exists`, `wait-for-workflow`, `repository-elapsed-time`, and
+  `skills/action-keyphrase-checker`. Unsupported assertions are UNGRADED or exact recorded user-approved
+  exceptions. Bootstrap never invents custom grading scripts.
+- **Consistent design and review:** bundled numbered interview rounds, an adapted official outline
+  template/rubric, at most 5 steps, one issue, a 30-60 minute target and an easy first success.
+  Review ranks BLOCKING / IMPORTANT / ADVISORY findings and performs a final learner-role pass.
+- **Opt-in live tests:** default review remains report-only. Private personal throwaway copies support
+  smoke testing or a full walkthrough, with consent before each step and manifest-based cleanup
+  (default keep). Private copies consume Actions minutes.
+- **Bundled author tools:** pinned upstream guidance and lint/spell configs remain in the plugin, not
+  learner repositories. Missing lint tools are skipped; stale/missing snapshot provenance warns.
+
+These are behaviour changes shipped as a minor bump by explicit maintainer decision. The general SemVer
+policy below is unchanged.
+
 ## Installation
 
 ### Copilot CLI
@@ -70,7 +97,8 @@ The orchestrator loads the relevant skill for each phase. Skills own stage-speci
 keeps sequencing, approval gates, and publication authorization explicit.
 
 > [!IMPORTANT]
-> Review reports findings and stops before fixes. This is a behavioral rule, not a restricted tool-permission
+> Default review reports findings and stops before fixes. Explicit opt-in allows only consent-gated live
+> tests in a private personal copy, not edits to the source exercise. This is a behavioral rule, not a restricted tool-permission
 > boundary: the orchestrator still has edit tools. Reviewing its own work is not independent review. If you
 > need independent review or enforced restricted access, arrange it separately.
 
@@ -96,10 +124,14 @@ change in 2.0; they were renamed in 3.0.
 The plugin provides five lifecycle skills:
 
 - `/github-skills-orchestrate` — run the whole loop with approval gates between every round.
-- `/github-skills-outline` — design a new exercise or convert training material into a self-paced GitHub Skills outline, including an eye-catching title and repository name candidates approved at Gate 1.
-- `/github-skills-bootstrap` — create the repository shell (saved outline in `.github/exercise-outline.md` plus a README stub with the approved name and the Copy Exercise badge), then `0-start-exercise.yml`, numbered step Markdown and workflows ending in `x-review.md`, validation scripts, and starter structure, checked with the template contract's pre-handoff checks.
-- `/github-skills-review` — audit an exercise for learner experience, step and activity consistency, template parity, validation correctness, workflow safety, accessibility, and readiness, ranking findings with a severity guide.
-- `/github-skills-publish` — prepare final checklist, release notes, PR copy, validation evidence, and publish or transfer guidance, defaulting the target to the approved repository name while still requiring explicit authorization.
+- `/github-skills-outline` — run the bundled interview and official template/rubric, approving identity,
+  destination, learner journey and allowlist-aware check decisions at Gate 1.
+- `/github-skills-bootstrap` — verify the personal owner, save the approved outline, and build the README,
+  numbered steps/workflows and starter structure with allowlisted grading and contract checks.
+- `/github-skills-review` — report prioritized findings, run installed author tools without adding files to
+  the exercise, and optionally run a consent-gated live test with an artifact manifest.
+- `/github-skills-publish` — ask destination first, prepare evidence and apply the authorized personal,
+  other-organization or private `skills` transfer path; legacy private `skills` finalization is read-only.
 
 ### Template contract reference
 
@@ -111,6 +143,24 @@ matrix, grading job shape, and the README, step, and review Markdown skeletons. 
 and activity rules, activity badge blocks, template variables in step content, the Copy Exercise badge and
 README footer, and copy-ready pre-handoff checks. The orchestrator reads it through the bootstrap skill
 before writing files, and the review skill runs the same checks.
+
+### Bundled references
+
+The [snapshot manifest](skills/github-skills-orchestrate/references/exercise-creator-snapshot.json)
+records source commits and paths from `skills/exercise-creator`, with its
+[MIT attribution](skills/github-skills-orchestrate/references/LICENSE.exercise-creator.txt).
+This selected, adapted snapshot excludes Codespace setup, sibling-repository links, stale toolkit pins
+and upstream instructions to make a repository public. Lifecycle runs read the bundled material, not
+live upstream guidance; the explicit toolkit-tag check is separate.
+
+- [Interview protocol](skills/github-skills-orchestrate/references/interview-protocol.md)
+- [Outline template](skills/github-skills-outline/references/exercise-outline-template.md) and
+  [quality rubric](skills/github-skills-outline/references/outline-quality-rubric.md)
+- [Authoring and transition guide](skills/github-skills-bootstrap/references/exercise-authoring.md) and
+  [check policy](skills/github-skills-bootstrap/references/check-policy.md)
+- [Review checklist](skills/github-skills-review/references/review-checklist.md) and
+  [testing/cleanup guide](skills/github-skills-review/references/testing-guide.md)
+- [Repository settings and maintainer handoff](skills/github-skills-publish/references/repository-settings.md)
 
 ## Quick Start
 
@@ -168,19 +218,23 @@ Use /github-skills-review, prioritize release blockers, and report findings with
 Use /github-skills-publish to produce validation evidence, PR description, release notes, and remaining risks.
 ```
 
-To publish into an organization or move an existing exercise between organizations:
+To contribute an official exercise:
 
 ```
-@github-skills-orchestrator Use /github-skills-publish to plan a transfer of source-org/exercise-repo to dest-org/exercise-repo.
-Wait for my explicit authorization before transferring, then fix the Copy Exercise badge afterward.
+@github-skills-orchestrator Use /github-skills-publish to prepare my personal exercise for a private transfer to skills.
+Rewrite the Copy Exercise badge before transfer and wait for my explicit authorization. Stop at private.
 ```
+
+For other destinations, select the own-handle/another-organization path. Existing org-to-org transfers
+remain supported. Destination selection and release notes are not publication authorization.
 
 ## How It Works
 
 The plugin splits exercise creation into four focused phases so the human can approve the learning design before repository automation is generated:
 
 - **Outline first** — define the learner outcome, scenario, exercise title, repository name, steps, and validation signals. Every step needs one Theory block and one or more Activity blocks, numbered when there are several.
-- **Bootstrap second** — create or update repository assets only after the outline is approved, starting with the repository shell: the saved outline and a README stub carrying the approved title and name.
+- **Bootstrap second** — verify the authenticated personal owner before writing, then create or update
+  assets only after outline approval, starting with the saved outline and README identity.
 - **Review third** — catch weak validation, unsafe workflow behavior, unclear learner instructions, inconsistent step and activity structure, a broken Copy Exercise badge, and accessibility issues.
 - **Publish last** — assemble release evidence and handoff notes for contribution, rollout, or org transfer.
 
@@ -197,7 +251,11 @@ Exercises generated by this plugin follow the [`skills/exercise-template`](https
   `.github/steps/N-step.md` ↔ `.github/workflows/N-step.yml` ↔ workflow `name: Step N`. The final workflow
   keeps the `N-step.yml` name, is named `Step N # Last step of the exercise`, and posts
   `.github/steps/x-review.md`.
-- Only `Step 0` is enabled on a fresh copy; each step enables the next as the learner progresses.
+- All source-template workflows are disabled before publication. In a learner copy, Step 0 starts on
+  `push`, disables numbered workflows and enables Step 1; each step then enables the next.
+- Use at most 5 steps and one issue. Target 30-60 minutes and an easy first success.
+- Grading follows the inline `check_step_work` pattern, the four-action allowlist and recorded exception
+  policy; it is not a toolkit reusable grading workflow.
 - Every step starts with `## Step N:` and has exactly one `📖 Theory` block with real content. A step with
   one activity uses `### ⌨️ Activity:`; a step with several numbers them `### ⌨️ Activity 1:`,
   `### ⌨️ Activity 2:`, and so on.
@@ -245,7 +303,9 @@ companion file to copy into exercise repositories; it is not automatically loade
 Test prompts are in `evals/evals.json`. They cover outline creation, exercise naming, bootstrap planning, quality review,
 publish readiness, direct skill routing, report-only review and approved fix rounds, orchestrated loop
 handling, org-to-org transfer, multi-activity steps that follow the template, and review findings for
-inconsistent activities, badge blocks, and the Copy Exercise badge and footer. These prompts describe
+inconsistent activities, badge blocks, and the Copy Exercise badge and footer. Version 3.1.0 adds owner
+refusals, unsupported-check decisions, the three publish destinations, live-test cleanup consent, bundled
+interviews and hard limits. These prompts describe
 behavioral expectations; they do not enforce permissions or establish independent review.
 
 ## Release process (SemVer)
@@ -294,6 +354,14 @@ It checks that:
 | Badge canonicalization | Restyled or recolored prompt, terminal, or Copy Exercise badges. |
 | Badge blocks | A prompt or terminal badge split from its blockquote, missing the bare `>` line, using alt text other than `Static Badge`, or followed by the wrong fence language (`prompt` for Prompt and CLI Prompt, `bash` for Terminal). |
 | Pinned tag resolves (`--online`) | Pinning a draft release, whose git tag does not exist and which breaks every generated workflow. |
+| Lifecycle policy | Missing owner hard stop, destination/private-transfer gates, allowlist, severity mapping, interview or cleanup clauses. |
+| Executable grading skeletons | Non-allowlisted actions/commands, missing START/END markers, results rows, failure gate or grading dependency; lost start push/guard. |
+| Bundled references | Missing teaching material or changed lint/spell configuration. Stale or missing provenance emits a warning, not a failure. |
+| Version and eval coverage | README/manifest/eval version mismatch or missing required behavioral scenarios. |
+
+These are deterministic content and skeleton checks, not a proof of model adherence or a live exercise
+walkthrough. The eval prompts require a separate behavioral evaluation; remote transfer/live-test
+procedures are not executed by plugin CI.
 
 ### Deployment plan
 

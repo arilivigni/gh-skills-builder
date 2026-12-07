@@ -22,7 +22,7 @@ jobs:
       - name: Validate manifest, component discovery and content consistency
         run: python3 scripts/validate-content.py --online
 
-      - name: Test packaging validation
+      - name: Test packaging and lifecycle validation
         run: python3 -m unittest discover -s scripts -p 'test_*.py'
 
       - name: Validate README local markdown links

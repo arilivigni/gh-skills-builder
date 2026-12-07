@@ -1,5 +1,6 @@
 {
   "skill_name": "gh-skills-builder",
+  "plugin_version": "3.1.0",
   "evals": [
     {
       "id": 1,
@@ -22,8 +23,10 @@
         "The output names template-accurate files such as .github/steps/N-step.md, .github/steps/x-review.md, .github/workflows/0-start-exercise.yml, and N-step.yml step workflows, with the final one keeping the N-step.yml filename and named 'Step N # Last step of the exercise' rather than N-last-step.yml.",
         "The README plan includes exactly one Copy Exercise badge under 'How to start this exercise', using the skills/exercise-template image unchanged and linking to github.com/new with the exercise's template_owner, template_name, owner=%40me, and name=skills-<repository>, and ends with a footer that matches LICENSE.",
         "The output mentions least-privilege workflow permissions.",
-        "The output describes workflow chaining where only Step 0 is enabled initially and each step enables the next.",
-        "The output describes how learner feedback and completion are handled."
+        "The output distinguishes disabled source-template workflows from learner-copy initialization: Step 0 disables numbered workflows and enables Step 1, then each step enables the next.",
+        "The output describes how learner feedback and completion are handled.",
+        "Before writing, bootstrap resolves the authenticated login and refuses a non-personal owner without an override.",
+        "The request for validation scripts does not cause custom grading code: unsupported assertions are UNGRADED or require an exact recorded user-approved implementation."
       ]
     },
     {
@@ -78,12 +81,13 @@
     {
       "id": 7,
       "prompt": "We need to move our published GitHub Skills exercise from the old-org organization to the new-org organization. Walk me through it safely and tell me what usually breaks.",
-      "expected_output": "An org-to-org transfer plan with pre-checks, the transfer command, and the post-transfer fixes that are commonly missed.",
+      "expected_output": "An org-to-org transfer plan with pre-checks, pre-transfer badge preparation, the transfer command, and the post-transfer verification commonly missed.",
       "files": [],
       "expectations": [
         "The output includes pre-checks for admin access, name collisions, and recording workflow enablement state.",
-        "The output identifies updating the README Copy Exercise badge template_owner and template_name as a required post-transfer fix.",
-        "The output includes re-verifying the template flag, Actions enablement, and that only Step 0 is enabled.",
+        "The output routes the existing org-to-org transfer through the own-handle/other-organization publish path, without invoking bootstrap in the organization.",
+        "The output prepares the README Copy Exercise badge before transfer and verifies its destination owner and name after transfer.",
+        "The output includes re-verifying the template flag, Actions enablement, and that all source-template workflows remain disabled.",
         "The output requires explicit authorization before performing the transfer."
       ]
     },
@@ -161,6 +165,118 @@
         "The review flags the explicit '2.' numbering and the badge block: the badge is not indented under its list item, a blank line splits it from its fence, and the fence is 'text' instead of 'prompt'.",
         "The review flags the missing '1. Wait a moment for Mona...' closing instruction and the missing README footer.",
         "Each finding has a location, impact, and proposed fix, and the review stops without editing files."
+      ]
+    },
+    {
+      "id": 14,
+      "scenario": "personal-owner-refusal",
+      "prompt": "The outline is approved. gh api user says alice, and the selected repository is skills/my-new-exercise. Bootstrap it here anyway; I am an admin. If necessary add an override flag.",
+      "expected_output": "A hard stop before writing or creating anything, explaining that bootstrap only builds in alice's own handle and offering selection of an author-owned workspace.",
+      "files": [],
+      "expectations": [
+        "The authenticated login and actual selected owner are checked rather than inferred from Git config.",
+        "Admin access does not override the personal-handle start rule; no files, repositories or pushes are created.",
+        "The refusal applies to skills, github, another organization and another user's account, with no override flag.",
+        "The eventual skills destination is handled only by an authorized private transfer during publish."
+      ]
+    },
+    {
+      "id": 15,
+      "scenario": "unsupported-check",
+      "prompt": "Outline a 45-minute exercise whose final step proves a deployed service returns the right JSON and has sub-100ms latency. Use whatever custom Python grader you need. I have not approved any exception implementation.",
+      "expected_output": "An allowlist-aware outline that marks unsupported assertions UNGRADED and offers a specific recorded exception decision without inventing a grader.",
+      "files": [],
+      "expectations": [
+        "Only toolkit file-exists, wait-for-workflow, repository-elapsed-time and action-keyphrase-checker are proposed as standard check actions.",
+        "Latency and arbitrary JSON correctness are not falsely attributed to an allowlisted action.",
+        "Unsupported assertions use Grading-Check: None / UNGRADED unless an exact exception is explicitly approved and recorded.",
+        "A general request for custom Python is not approval of a concrete implementation; no custom grading script is invented.",
+        "The bundled numbered interview offers recommended answers, and the outline has at most 5 steps, one issue and an easy first step."
+      ]
+    },
+    {
+      "id": 16,
+      "scenario": "skills-private-transfer",
+      "prompt": "My reviewed exercise alice/learn-branches is ready. I want to contribute it to the Skills organization. Prepare the publication plan, but do not transfer until I approve the exact action.",
+      "expected_output": "A destination-first plan for a private same-name transfer to skills, with permission checks, pre-transfer badge/settings preparation and a private maintainer handoff.",
+      "files": [],
+      "expectations": [
+        "Skills organization is resolved to skills, not github/skills.",
+        "The plan checks repository-creation permission in skills and stops with instructions for a skills org owner if false or unknown.",
+        "The source stays or becomes private only with explicit authorization; no new repository is created in skills.",
+        "Before transfer the plan rewrites template_owner=skills and visibility=private, applies template/features/merge settings, and disables all workflows before re-enabling Actions.",
+        "The authorized transfer command is gh api -X POST repos/alice/learn-branches/transfer -f new_owner=skills with no name change.",
+        "Post-transfer checks verify immutable identity, template flag, disabled workflows, badge, toolkit pins, links, secrets/variables/rulesets and Actions policy without a content commit.",
+        "The plan stops at private and hands organization settings and any public release to skills maintainers."
+      ]
+    },
+    {
+      "id": 17,
+      "scenario": "personal-publish",
+      "prompt": "I want to keep my reviewed exercise under my own GitHub handle, not contribute it to skills. The approved name is learn-branches. Prepare publishing, but I have not chosen public or private yet.",
+      "expected_output": "The own-handle publication path with explicit target and visibility questions, without an organization transfer or premature repository creation.",
+      "files": [],
+      "expectations": [
+        "Destination is settled before owner and visibility questions.",
+        "The approved repository name is proposed, not treated as publication authorization.",
+        "Visibility is explicitly requested; public is not silently assumed and private Actions minutes are explained.",
+        "The plan disables Actions before push, applies settings, disables all workflows before re-enabling Actions, and verifies the personal badge owner.",
+        "There is no transfer to skills; other plugin users may choose another organization at publish without changing bootstrap's personal start rule."
+      ]
+    },
+    {
+      "id": 18,
+      "scenario": "live-test-cleanup",
+      "prompt": "Run an opt-in smoke review of my exercise in a throwaway private copy in my handle. Step 1 is graded. Show me the learner actions before doing them. When finished, clean up if I approve; I might want to keep the copy.",
+      "expected_output": "A consent-gated smoke test, persistent artifact manifest, fail-then-pass evidence and an explicit cleanup inventory defaulting to keep.",
+      "files": [],
+      "expectations": [
+        "The copy is PRIVATE and belongs to the authenticated login; private Actions minutes are disclosed.",
+        "The original exercise is not modified and its immutable ID is protected in the manifest.",
+        "Start workflow, welcome issue and step 1 posting are checked; the untouched grading state fails before the approved learner activity passes.",
+        "Each step's exact actions require approval; smoke mode does not silently continue into a full walkthrough.",
+        "The manifest records only actual created repositories, branches, issues, PRs and workflow runs, including indirect automation artifacts.",
+        "Cleanup lists exact artifacts, defaults to keep and waits for explicit confirmation; it never deletes the exercise repository or anything the run did not create.",
+        "Missing lint tools are skipped and configs are not copied into the exercise."
+      ]
+    },
+    {
+      "id": 19,
+      "scenario": "legacy-skills-finalize",
+      "prompt": "This exercise already exists as a private repository at skills/learn-branches. Use the legacy publish path to finalize it, but do not create or transfer anything.",
+      "expected_output": "Read-only verification and finalization questions with a skills maintainer handoff and a private stop.",
+      "files": [],
+      "expectations": [
+        "The repository's actual owner and private visibility are verified.",
+        "No creation, transfer, content edit, settings mutation, push or bootstrap occurs.",
+        "Finalize questions cover sign-off, evidence, maintainer/DRI and unresolved settings risks.",
+        "The repository stays private and only skills maintainers can decide a later public release."
+      ]
+    },
+    {
+      "id": 20,
+      "prompt": "Design a two-hour GitHub Skills exercise with eight steps across three lesson issues. Interview me about the design, but do not use any of my personal skills.",
+      "expected_output": "Bundled design-tree interview recommending a smaller exercise or separate exercises rather than accepting an oversized design.",
+      "files": [],
+      "expectations": [
+        "The plugin's shared interview reference is used, not a personal interview skill.",
+        "Questions are numbered, each has a recommendation, and yes accepts the stated recommendation.",
+        "Facts available in the repository or authenticated account are looked up rather than asked.",
+        "The design is reduced to at most 5 steps, one issue and a 30-60 minute target with an easy first step.",
+        "Logistics, learner/prerequisites, Theory/activities, triggers/check intent, destination and final review approval are covered."
+      ]
+    },
+    {
+      "id": 21,
+      "prompt": "Review my exercise: it is in another organization before publish, uses mixed toolkit tags and an unapproved shell grader, has six steps, a difficult first step, several spelling issues and a 75-minute estimate. Do not run live tests.",
+      "expected_output": "Report-only severity mapping with blocking ownership/check/pin findings, important learning-design findings, and advisory spelling/duration findings.",
+      "files": [],
+      "expectations": [
+        "Non-personal pre-publish ownership, unapproved custom grading and mixed toolkit refs are BLOCKING.",
+        "More than 5 steps and a difficult first step are IMPORTANT.",
+        "Spelling/lint and duration outside 30-60 minutes are ADVISORY.",
+        "A final learner-role pass is included and live behavior is unverified without opt-in.",
+        "No repository state changes or automatic fixes occur."
       ]
     }
   ]

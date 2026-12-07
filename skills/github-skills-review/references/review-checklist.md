@@ -1,0 +1,29 @@
+# Review checklist
+
+Adapted from `skills/exercise-creator` at `0cd52d0c2abc1296945258c2c662eb82a5e6b328`:
+`.github/skills/review-exercise/SKILL.md`, `docs/guide/checklist/repository-files.md` and `publishing.md`.
+Provenance and MIT license: [snapshot manifest](../../github-skills-orchestrate/references/exercise-creator-snapshot.json).
+The upstream public-visibility release step is intentionally omitted.
+
+- README promises only what the steps teach, states minimal prerequisites and duration, and has the
+  correct Copy Exercise owner, license and footer.
+- `.gitignore` excludes operating-system clutter; learner starter files and sample code are understandable.
+- At most 5 steps use a single issue, target 30-60 minutes, and start with an easy first success.
+- Every image is retrievable, has alt text and uses a relative URL. Check links without posting or editing.
+- Step Theory is concise, activities render numbered lists correctly, tone and tense are consistent.
+- Learner prose uses "repository", explains acronyms and links only official learning references.
+- Workflow variables match the posted templates. Raw tags protect Actions expressions when `vars:` is used.
+- Each graded step fails helpfully before passing; checks obey the allowlist and recorded exception policy.
+- Step 0 disables numbered workflows through the toolkit, without extra manual learner intervention.
+- Final workflow posts the recap, finishes the single issue and updates the README with congratulations.
+- Check [repository settings](../../github-skills-publish/references/repository-settings.md) read-only.
+  Before publication distinguish observed settings from pending publish-time changes.
+- Run installed lint/spell tools with bundled configs, reporting missing tools as skipped, not failures.
+
+## Final learner-role sanity pass
+
+After the technical checks, assume the role of a learner unfamiliar with the subject. Read every
+instruction literally, one step at a time. Note anything illogical, unclear, misinterpretable or blocking.
+Trace context switches, prerequisites, UI locations, recovery paths and the completion experience.
+Do not silently use maintainer knowledge to fill gaps. Report locations, impact and proposed fixes.
+This read-through is not a live walkthrough and is not independent review.

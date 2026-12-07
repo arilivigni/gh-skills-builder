@@ -1,0 +1,54 @@
+{
+  "repository": "skills/exercise-creator",
+  "reviewed_on": "2026-12-07",
+  "stale_after_days": 180,
+  "license": "skills/github-skills-orchestrate/references/LICENSE.exercise-creator.txt",
+  "adaptation": "Selected, adapted snapshot, not an upstream checkout. Omits Codespace setup, sibling-repository paths, stale toolkit pins, alternate badges, unsafe snippets and public-release instructions. Plugin policy and canonical template contract take precedence. No runtime fetching of these sources.",
+  "files": [
+    {
+      "path": "skills/github-skills-outline/references/exercise-outline-template.md",
+      "commit": "0cd52d0c2abc1296945258c2c662eb82a5e6b328",
+      "sources": [".github/ISSUE_TEMPLATE/skill-exercise-outline.md", ".github/instructions/outline.instructions.md"]
+    },
+    {
+      "path": "skills/github-skills-outline/references/outline-quality-rubric.md",
+      "commit": "d95c1305fbf0a04d2260b26556a9e75270017130",
+      "sources": [".github/agents/exercise-planner.agent.md"]
+    },
+    {
+      "path": "skills/github-skills-bootstrap/references/exercise-authoring.md",
+      "commit": "0cd52d0c2abc1296945258c2c662eb82a5e6b328",
+      "sources": ["docs/reference/exercise.md", "docs/reference/exercise-step.md", "docs/reference/exercise-workflow.md", "docs/reference/step-formatting.md", "docs/reference/transition-triggers.md", ".github/instructions/outline.instructions.md", ".github/instructions/step-content.instructions.md", ".github/instructions/step-workflows.instructions.md", ".github/instructions/code-style.instructions.md"]
+    },
+    {
+      "path": "skills/github-skills-review/references/review-checklist.md",
+      "commit": "0cd52d0c2abc1296945258c2c662eb82a5e6b328",
+      "sources": [".github/skills/review-exercise/SKILL.md", "docs/guide/checklist/repository-files.md", "docs/guide/checklist/publishing.md"]
+    },
+    {
+      "path": "skills/github-skills-review/references/testing-guide.md",
+      "commit": "0cd52d0c2abc1296945258c2c662eb82a5e6b328",
+      "sources": ["docs/guide/test-an-exercise.md", "docs/guide/test-a-workflow.md"]
+    },
+    {
+      "path": "skills/github-skills-publish/references/repository-settings.md",
+      "commit": "0cd52d0c2abc1296945258c2c662eb82a5e6b328",
+      "sources": ["docs/guide/checklist/repository-settings.md", ".github/skills/publish-exercise/SKILL.md"]
+    },
+    {
+      "path": "skills/github-skills-review/references/markdownlint.json",
+      "commit": "0cd52d0c2abc1296945258c2c662eb82a5e6b328",
+      "sources": ["exercise-creator.code-workspace"]
+    },
+    {
+      "path": "skills/github-skills-review/references/cspell.json",
+      "commit": "0cd52d0c2abc1296945258c2c662eb82a5e6b328",
+      "sources": ["exercise-creator.code-workspace"]
+    },
+    {
+      "path": "skills/github-skills-review/references/prettier.json",
+      "commit": "0cd52d0c2abc1296945258c2c662eb82a5e6b328",
+      "sources": ["exercise-creator.code-workspace"]
+    }
+  ]
+}

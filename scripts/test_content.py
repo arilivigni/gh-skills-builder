@@ -1,0 +1,206 @@
+"""Mutation tests for the lifecycle policies and executable template examples."""
+
+import contextlib
+from datetime import date
+import importlib.util
+import io
+import json
+from pathlib import Path
+import shutil
+import tempfile
+import unittest
+from unittest.mock import patch
+
+SPEC = importlib.util.spec_from_file_location(
+    "validate_content", Path(__file__).with_name("validate-content.py")
+)
+validator = importlib.util.module_from_spec(SPEC)
+SPEC.loader.exec_module(validator)
+REPO = validator.ROOT
+
+
+class ContentPolicyTests(unittest.TestCase):
+    def setUp(self):
+        temporary = tempfile.TemporaryDirectory()
+        self.addCleanup(temporary.cleanup)
+        self.root = Path(temporary.name)
+        for directory in ("skills", "com.github.copilot", "instructions", "evals"):
+            shutil.copytree(REPO / directory, self.root / directory)
+        for filename in ("plugin.json", "README.md"):
+            shutil.copyfile(REPO / filename, self.root / filename)
+        root_patch = patch.object(validator, "ROOT", self.root)
+        root_patch.start()
+        self.addCleanup(root_patch.stop)
+        validator.failures.clear()
+
+    def mutate(self, relative, old, new):
+        path = self.root / relative
+        text = path.read_text()
+        self.assertIn(old, text)
+        path.write_text(text.replace(old, new))
+
+    def assert_failure(self, text):
+        self.assertTrue(any(text in failure for failure in validator.failures), validator.failures)
+
+    def test_current_policy_and_skeletons_pass(self):
+        validator.check_lifecycle_policy()
+        validator.check_workflow_policy()
+        validator.check_version_consistency()
+        validator.check_reference_configs()
+        validator.check_policy_evals()
+        self.assertEqual([], validator.failures)
+
+    def test_removed_safety_clauses_fail(self):
+        for stage, clause in (
+            ("bootstrap", "**No override flag.**"),
+            ("bootstrap", "`gh api user --jq .login`"),
+            ("outline", "at most 5 steps"),
+            ("outline", "a single issue"),
+            ("publish", "-f new_owner=skills"),
+            ("publish", "template_owner=skills"),
+            ("publish", "**STOP at private**"),
+            ("publish", "### Path B: own handle or another organization"),
+            ("review", "**default to keep**"),
+            ("review", "Never delete the exercise"),
+        ):
+            with self.subTest(stage=stage, clause=clause):
+                path = self.root / f"skills/github-skills-{stage}/SKILL.md"
+                original = path.read_text()
+                self.assertIn(clause, original)
+                path.write_text(original.replace(clause, "removed"))
+                validator.failures.clear()
+                validator.check_lifecycle_policy()
+                self.assert_failure("[policy]")
+                path.write_text(original)
+
+    def test_unapproved_custom_check_cannot_be_downgraded(self):
+        self.mutate(
+            "skills/github-skills-review/SKILL.md",
+            "| An unapproved custom check, including disguised inline/local grading | Blocking findings |",
+            "| An unapproved custom check, including disguised inline/local grading | Advisory findings |",
+        )
+        validator.check_lifecycle_policy()
+        self.assert_failure("review severity")
+
+    def test_allowlist_expansion_and_old_custom_script_guidance_fail(self):
+        path = self.root / "skills/github-skills-bootstrap/references/check-policy.md"
+        path.write_text(path.read_text() + "\n| `actions/github-script` | Arbitrary assertion |\n")
+        # A non-skills action is not a valid additional row either.
+        path.write_text(path.read_text() + "\n| `skills/custom-checker` | Arbitrary assertion |\n")
+        skill = self.root / "skills/github-skills-bootstrap/SKILL.md"
+        skill.write_text(skill.read_text() + "\nUse custom grading scripts for any missing action.\n")
+        validator.check_lifecycle_policy()
+        self.assert_failure("grading allowlist changed")
+        self.assert_failure("custom-check or multi-issue guidance")
+
+    def test_start_push_and_template_guard_cannot_be_removed(self):
+        path = self.root / validator.CONTRACT
+        original = path.read_text()
+        for old, new, error in (
+            ("  push:\n", "  pull_request:\n", "keep push enabled"),
+            ("!github.event.repository.is_template",
+             "!github.event.repository.is_template && github.run_number != 1", "is_template guard"),
+            ("    paths:\n      - README.md\n      - .github/workflows/0-start-exercise.yml\n",
+             "", "push must have paths"),
+        ):
+            with self.subTest(error=error):
+                self.assertIn(old, original)
+                path.write_text(original.replace(old, new))
+                validator.failures.clear()
+                validator.check_workflow_policy()
+                self.assert_failure(error)
+        path.write_text(original)
+
+    def test_custom_grading_action_or_shell_is_rejected(self):
+        path = self.root / validator.CONTRACT
+        original = path.read_text()
+        for replacement, error in (
+            ("uses: actions/github-script@v8", "non-allowlisted grading action"),
+            ("uses: ./local-grader", "non-allowlisted grading action"),
+            ("run: python3 grader.py", "custom grading command"),
+        ):
+            with self.subTest(replacement=replacement):
+                path.write_text(original.replace("uses: skills/action-keyphrase-checker@v1", replacement))
+                validator.failures.clear()
+                validator.check_workflow_policy()
+                self.assert_failure(error)
+        path.write_text(original)
+
+    def test_feedback_and_transition_gates_cannot_be_weakened(self):
+        path = self.root / validator.CONTRACT
+        original = path.read_text()
+        for old, new, error in (
+            ("continue-on-error: true", "continue-on-error: false", "continue-on-error: true"),
+            ("# START: Check practical exercise", "# checks begin", "START/END"),
+            ("steps.check-for-keyphrase.outcome", "steps.unknown.outcome", "missing results_table row"),
+            ("run: exit 1", "run: exit 0", "explicit failure gate"),
+            ("needs: [find_exercise, check_step_work]", "needs: [find_exercise]", "transition must depend"),
+            ("body-regex:", "body-includes:", "feedback lookup"),
+            ('comment-author: "github-actions[bot]"', 'comment-author: ""', "feedback lookup"),
+        ):
+            with self.subTest(error=error):
+                self.assertIn(old, original)
+                path.write_text(original.replace(old, new))
+                validator.failures.clear()
+                validator.check_workflow_policy()
+                self.assert_failure(error)
+        path.write_text(original)
+
+    def test_mixed_and_unpinned_toolkit_refs_still_fail(self):
+        path = self.root / validator.CONTRACT
+        original = path.read_text()
+        for ref in ("v0.9.2", "main"):
+            with self.subTest(ref=ref):
+                path.write_text(original.replace(
+                    "uses: skills/exercise-toolkit/actions/file-exists@v0.9.3",
+                    f"uses: skills/exercise-toolkit/actions/file-exists@{ref}",
+                ))
+                validator.failures.clear()
+                validator.check_toolkit_refs()
+                self.assert_failure("[toolkit-ref]")
+        path.write_text(original)
+
+    def test_missing_and_stale_provenance_warn_without_failure(self):
+        manifest = self.root / validator.SNAPSHOT
+        original = manifest.read_text()
+        manifest.unlink()
+        with contextlib.redirect_stdout(io.StringIO()) as output:
+            validator.check_snapshot(today=date(2026, 12, 7))
+        self.assertIn("warning: snapshot provenance", output.getvalue())
+        manifest.write_text(original)
+        data = json.loads(original)
+        data["reviewed_on"] = "2020-01-01"
+        data["files"][0].pop("commit")
+        manifest.write_text(json.dumps(data))
+        with contextlib.redirect_stdout(io.StringIO()) as output:
+            validator.check_snapshot(today=date(2026, 12, 7))
+        self.assertIn("stale", output.getvalue())
+        self.assertIn("missing commit SHA", output.getvalue())
+        self.assertEqual([], validator.failures)
+
+    def test_missing_material_fails_even_though_provenance_is_advisory(self):
+        (self.root / "skills/github-skills-outline/references/outline-quality-rubric.md").unlink()
+        validator.check_reference_configs()
+        self.assert_failure("missing bundled snapshot material")
+
+    def test_missing_policy_reports_failure_without_crashing(self):
+        (self.root / "skills/github-skills-bootstrap/references/check-policy.md").unlink()
+        validator.check_lifecycle_policy()
+        self.assert_failure("cannot read")
+
+    def test_formatter_configuration_is_protected(self):
+        self.mutate("skills/github-skills-review/references/prettier.json", "100", "80")
+        validator.check_reference_configs()
+        self.assert_failure("prettier config differs")
+
+    def test_version_drift_and_missing_behavioral_case_fail(self):
+        self.mutate("README.md", "Current plugin version: **3.1.0**", "Current plugin version: **3.0.1**")
+        self.mutate("evals/evals.json", '"live-test-cleanup"', '"removed"')
+        validator.check_version_consistency()
+        validator.check_policy_evals()
+        self.assert_failure("README current plugin version")
+        self.assert_failure("missing behavioral eval live-test-cleanup")
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -64,6 +64,10 @@ moving on, confirm:
 - every step has exactly one Theory block with real content and one or more Activity blocks, numbered when
   there are several, each with its own troubleshooting tips,
 - every step has an Actions Trigger and a Grading-Check decision,
+- the full bundled [interview protocol](references/interview-protocol.md) was used, destination intent is
+  recorded, and the personal build owner is distinct from any future organization destination,
+- the outline obeys at most 5 steps, a single issue, a 30-60 minute target and an easy first step;
+  unsupported checks are UNGRADED or exact recorded user-approved exceptions,
 - the file map names real files aligned by number,
 - the approved outline's storage location is recorded; bootstrap saves it to `.github/exercise-outline.md`
   as its first action.
@@ -72,6 +76,7 @@ moving on, confirm:
 
 Load `github-skills-bootstrap` against the approved outline. Follow its template-contract,
 toolkit-version, and completion requirements before reporting the build.
+The personal-handle hard stop comes before any file writes; no approval gate can override it.
 
 At the end of **every** build round, stop and report:
 
@@ -85,13 +90,14 @@ Then ask for approval or change requests. Gate 2 passes when the user says the b
 
 ## Phase 3: Review and fix
 
-Load `github-skills-review`. Review is report-only: do not edit files, apply fixes, or change
-repository or remote state in this phase, even when tools permit it. This is a behavioral boundary, not
-restricted tool access or an independent review of the coordinator's own work.
+Load `github-skills-review`. Default review is report-only: no file fixes or remote mutations.
+Only explicit opt-in permits a live test in a throwaway private personal copy, with separate approval
+before each step's actions and manifest-based cleanup (default keep). Never mutate the source exercise
+in review. This is a behavioral boundary, not restricted tools or independent review of your own work.
 
 At the end of **every** review round, stop and report:
 
-- blocking findings, important findings, and nice-to-improve findings,
+- BLOCKING, IMPORTANT, and ADVISORY findings, plus recorded check exceptions,
 - the proposed fix for each finding,
 - anything that could not be verified without running the exercise.
 
@@ -114,11 +120,14 @@ Gate 4 passes only when the user explicitly authorizes the action and names the 
 approved repository name as the default target, but do not treat the Gate 1 name approval as publish
 authorization. Confirm which path applies:
 
-- publish to a personal account,
-- publish to an organization,
-- transfer from one organization to another.
+- contribute to `skills`: private transfer from the personal source, unchanged name, badge rewritten
+  before transfer, settings applied first, and a stop at private for maintainer handoff,
+- keep in my own handle or another organization, including an existing org-to-org transfer,
+- legacy already-private `skills` repository: finalize questions only, no mutations.
 
-Then follow the safety sequence in the publish skill.
+Ask destination first, then follow that path's safety sequence. Never create in `skills` or start in
+`github/skills`. Gate 4 authorizes only the named operations; never auto-publish or make a `skills`
+repository public.
 
 ## Resuming mid-flight
 
