@@ -381,6 +381,34 @@ class ContentPolicyTests(unittest.TestCase):
                 self.assert_failure(error)
         path.write_text(original)
 
+    def test_final_step_feedback_uses_numeric_step_from_workflow_name(self):
+        path = self.root / validator.CONTRACT
+        original = path.read_text()
+        final_step = original.replace(
+            "name: Step 2\n",
+            "name: Step 3 # Last step of the exercise\n",
+            1,
+        ).replace(
+            "## Step 2 - (Passed|Fail)",
+            "## Step 3 - (Passed|Fail)",
+            1,
+        )
+        self.assertNotEqual(original, final_step)
+        path.write_text(final_step)
+        validator.check_workflow_policy()
+        self.assertEqual([], validator.failures)
+
+        invalid_name = final_step.replace(
+            "name: Step 3 # Last step of the exercise",
+            "name: Final exercise workflow",
+            1,
+        )
+        path.write_text(invalid_name)
+        validator.failures.clear()
+        validator.check_workflow_policy()
+        self.assert_failure("feedback lookup must protect learner comments and cover retries")
+        path.write_text(original)
+
     def test_mixed_and_unpinned_toolkit_refs_still_fail(self):
         path = self.root / validator.CONTRACT
         original = path.read_text()
@@ -413,6 +441,33 @@ class ContentPolicyTests(unittest.TestCase):
         self.assertIn("stale", output.getvalue())
         self.assertIn("missing commit SHA", output.getvalue())
         self.assertEqual([], validator.failures)
+
+    def test_snapshot_staleness_uses_manifest_threshold(self):
+        manifest = self.root / validator.SNAPSHOT
+        original = manifest.read_text()
+        data = json.loads(original)
+        data["reviewed_on"] = "2026-12-06"
+        data["stale_after_days"] = 1
+        manifest.write_text(json.dumps(data))
+        with contextlib.redirect_stdout(io.StringIO()) as output:
+            validator.check_snapshot(today=date(2026, 12, 7))
+        self.assertNotIn("stale or in the future", output.getvalue())
+
+        data["stale_after_days"] = 0
+        manifest.write_text(json.dumps(data))
+        with contextlib.redirect_stdout(io.StringIO()) as output:
+            validator.check_snapshot(today=date(2026, 12, 7))
+        self.assertIn("stale or in the future", output.getvalue())
+
+        data["stale_after_days"] = "1"
+        data["reviewed_on"] = "2026-06-01"
+        manifest.write_text(json.dumps(data))
+        with contextlib.redirect_stdout(io.StringIO()) as output:
+            validator.check_snapshot(today=date(2026, 12, 7))
+        self.assertIn("missing or invalid stale_after_days; using 180 days", output.getvalue())
+        self.assertIn("stale or in the future", output.getvalue())
+        self.assertEqual([], validator.failures)
+        manifest.write_text(original)
 
     def test_readme_links_still_reject_missing_required_targets_and_escapes(self):
         path = self.root / "README.md"

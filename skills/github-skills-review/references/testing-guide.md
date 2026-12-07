@@ -55,7 +55,7 @@ jobs in that copy, use synthetic payloads, and provide no live tokens. Do not pr
 
 ## Manifest and cleanup
 
-Store a JSON manifest in the session's artifact directory, not in a repository learners copy.
+Store a JSON manifest in the session's artifact directory, not in a learner's repository copy.
 Use this shape (illustrative values, never credentials):
 
 ```json

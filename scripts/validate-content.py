@@ -855,6 +855,13 @@ def valid_success_predicate(check: str, action: str, predicate: str) -> bool:
     return predicate == outcome
 
 
+def workflow_step_number(name: object) -> str | None:
+    if not isinstance(name, str):
+        return None
+    match = re.match(r"^Step\s+(\d+)(?:\s|$)", name)
+    return match.group(1) if match else None
+
+
 def check_workflow_policy() -> None:
     """Check executable skeletons, not just the prose describing their invariants."""
     import yaml
@@ -991,15 +998,21 @@ def check_workflow_policy() -> None:
                     fail("workflow-policy", "wait-for-workflow grading needs actions: read")
             if action == "peter-evans/find-comment":
                 pattern = options.get("body-regex", "")
-                step_number = str(document.get("name", "")).removeprefix("Step ")
+                step_number = workflow_step_number(document.get("name"))
                 states = (
                     "I'll watch your progress in the background to provide feedback.",
                     "Let's see if I have some feedback for you...",
-                    f"## Step {step_number} - Fail",
-                    f"## Step {step_number} - Passed",
                 )
                 try:
-                    covers_states = all(re.search(pattern, state) for state in states) if pattern else False
+                    covers_states = (
+                        step_number is not None
+                        and all(re.search(pattern, state) for state in (
+                            *states,
+                            f"## Step {step_number} - Fail",
+                            f"## Step {step_number} - Passed",
+                        ))
+                        if pattern else False
+                    )
                 except (TypeError, re.error):
                     covers_states = False
                 if options.get("comment-author") != "github-actions[bot]" or not covers_states:
@@ -1052,10 +1065,14 @@ def check_snapshot(today: date | None = None) -> None:
         return
     if snapshot.get("repository") != "skills/exercise-creator":
         warn("missing source repository skills/exercise-creator")
+    stale_after_days = snapshot.get("stale_after_days", 180)
+    if type(stale_after_days) is not int:
+        warn("missing or invalid stale_after_days; using 180 days")
+        stale_after_days = 180
     try:
         reviewed = date.fromisoformat(snapshot["reviewed_on"])
         age = ((today or date.today()) - reviewed).days
-        if age < 0 or age > 180:
+        if age < 0 or age > stale_after_days:
             warn(f"snapshot review date {reviewed} is stale or in the future; review the pinned sources")
     except (KeyError, TypeError, ValueError):
         warn("missing or invalid reviewed_on date")
