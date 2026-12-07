@@ -33,9 +33,11 @@ Read the pinned [authoring guidance](../github-skills-bootstrap/references/exerc
    (`Grading-Check: None`) unless a specific user-approved exception is recorded in the outline.
 8. Name the repository files, workflows, and assets needed for implementation.
 9. Ask the destination: recommend private transfer to the GitHub `skills` organization by default, while
-   offering another destination organization for the personal repository or keeping it in the own handle.
+   offering another destination organization or making the existing private repository public where it
+   resides, without transfer. Keeping it private without transfer is also valid.
    Legacy already-private `skills` finalization remains available. Record that bootstrap starts only in
-   the authenticated user's own handle; a destination choice does not authorize publishing.
+   the authenticated user's own handle and owns repository creation/initial push, including local-first
+   setup. A destination choice does not authorize creation, push or publishing.
 10. Present the outline, take feedback, and revise. Repeat until the user explicitly approves.
 
 ## Approval gate
@@ -44,11 +46,12 @@ The outline is not finished until the user approves it. On each revision, state 
 needs a decision. When approved:
 
 - confirm the exercise title and the chosen repository name explicitly; they are reused downstream for the
-  README title, the Copy Exercise badge, and the default publish target,
+  README title, the Copy Exercise badge, the bootstrap target and the eventual transfer name,
 - record where the approved outline is stored so the bootstrap step can consume it (bootstrap saves it to
   `.github/exercise-outline.md` in the exercise repository),
 - confirm the step count, graded steps, and file map one final time,
-- record destination intent, the personal build owner, UNGRADED steps and exact approved exceptions,
+- record destination intent, the personal build owner, setup mode and initial visibility, UNGRADED steps
+  and exact approved exceptions; creation and push still require separate authorization,
 - hand off to `github-skills-bootstrap`.
 
 Do not generate repository files from this skill.
@@ -57,7 +60,7 @@ Do not generate repository files from this skill.
 
 Propose the title and repository name with the first outline draft so the user can react to them early.
 Naming is part of the outline, not a publish-time decision: bootstrap writes it into the README and badge,
-and publish uses it as the default target.
+and bootstrap uses it for the authoring repository. Publish operates on that existing repository.
 
 - **Title** — eye-catching and outcome-focused. A short hook plus the concrete outcome works well, for
   example `Cleared for Takeoff: Ship a Feature with the GitHub Copilot App`.
@@ -73,8 +76,8 @@ and publish uses it as the default target.
 - **Recommended pick** — name one candidate and say why in a sentence.
 - **Learner copy name** — show the resulting `skills-<repository>` name.
 
-Do not check name availability or create anything from this skill. Availability is confirmed when the
-target owner is chosen during publish.
+Do not check name availability or create anything from this skill. Bootstrap checks availability for the
+confirmed build target before creation; publish checks destination collisions before a transfer.
 
 ## Step design requirements
 

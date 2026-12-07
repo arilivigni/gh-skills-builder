@@ -18,6 +18,9 @@ The upstream public-visibility release step is intentionally omitted.
 - Final workflow posts the recap, finishes the single issue and updates the README with congratulations.
 - Check [repository settings](../../github-skills-publish/references/repository-settings.md) read-only.
   Before publication distinguish observed settings from pending publish-time changes.
+- Confirm bootstrap's remote handoff: source URL/ID, pushed commit, visibility, template flag and disabled
+  workflows. For local-only work, mark these checks pending/unverified; remote creation and the initial
+  push belong to bootstrap, not review or publish. Public-release approval is separate from review sign-off.
 - Run installed lint/spell tools with bundled configs, reporting missing tools as skipped, not failures.
 
 ## Final learner-role sanity pass

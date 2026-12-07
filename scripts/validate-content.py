@@ -660,6 +660,8 @@ def check_lifecycle_policy() -> None:
             "user-approved exception", "at most 5 steps", "a single issue",
             "if: !github.event.repository.is_template", "keep push enabled",
             "git/ref/tags/tag", "github.run_number != 1", "grantbirki/comment",
+            "bootstrap owns repository creation and the initial push", "local-first",
+            "local-only", "references/repository-setup.md", "explicit authorization",
         ),
         "skills/github-skills-review/SKILL.md": (
             "default review stays report-only", "opt-in live-test", "throwaway",
@@ -669,12 +671,21 @@ def check_lifecycle_policy() -> None:
             "markdownlint --config", "cspell lint --config", "prettier --config",
             "nothing is added to the exercise repository", "missing tools are skipped",
             "references/testing-guide.md", "references/review-checklist.md",
+            "local-only", "review never creates the source repository",
         ),
         "skills/github-skills-publish/SKILL.md": (
             "ask destination first", "path a: contribute to skills by private transfer",
-            "path b: own handle or another organization", "path c: legacy private skills repository",
+            "path b: transfer to another organization", "path c: legacy private skills repository",
+            "path d: make the existing repository public in place",
             "recommended default", "another destination organization", "mutually exclusive",
-            "skip all b1 steps", "push only to the source",
+            "push only to the source", "never create or push to the destination before transfer",
+            "publish never creates a repository or performs the initial push",
+            "return to bootstrap for authorized remote creation/push",
+            "private-to-public", "owner/name must stay unchanged",
+            "stop if public-readiness checks are incomplete",
+            "obtain explicit authorization naming owner/repo and the private-to-public change",
+            "never make a skills repository public",
+            "gh repo edit owner/repo --visibility public --accept-visibility-change-consequences",
             "never create anything new in skills", "never start in github/skills",
             "viewercancreaterepositories", "skills org owner", "before transfer",
             "template_owner=skills", "keep the name unchanged", "all workflows",
@@ -686,6 +697,15 @@ def check_lifecycle_policy() -> None:
             "design-tree rounds", "number questions", "every question", "recommendation",
             '"yes" accepts', "facts are looked up, not asked", "full outline interview",
             "short bootstrap interview", "destination path", "review and approval",
+            "local-first", "repository creation/push authorization",
+        ),
+        "skills/github-skills-bootstrap/references/repository-setup.md": (
+            "local-first", "remote-first", "local-only for now", "publish never creates",
+            "gh repo create login/name visibility", "explicit visibility approval",
+            "before any push", "enabled=false", "is_template=true", "do not push",
+            "same recorded repository id", "never force-push", "all workflows",
+            "empty list is not proof of success", "leave actions disabled", "disabled_manually",
+            "default branch",
         ),
         "skills/github-skills-bootstrap/references/check-policy.md": (
             "ungraded", "user-approved", "do not invent custom grading scripts",
@@ -753,6 +773,20 @@ def check_lifecycle_policy() -> None:
         ):
             if forbidden in text:
                 fail("policy", f"{path.relative_to(ROOT)}: custom-check or multi-issue guidance {forbidden!r}")
+
+    publish = required_text("skills/github-skills-publish/SKILL.md", "policy")
+    if re.search(r"\bgh\s+repo\s+create\b|\b(?:user|orgs/[^/\s]+)/repos\b", publish):
+        fail("policy", "publish must not contain repository creation commands; creation belongs to bootstrap")
+    bootstrap = required_text("skills/github-skills-bootstrap/SKILL.md", "policy")
+    if any(phrase in bootstrap.lower() for phrase in (
+        "publication owns repository creation", "repository creation belongs to\n`github-skills-publish`",
+        "do not create, rename, or push a github repository from this skill",
+    )):
+        fail("policy", "bootstrap must not defer repository creation or the initial push to publish")
+    setup = required_text("skills/github-skills-bootstrap/references/repository-setup.md", "policy")
+    for command in re.findall(r"^\s*gh repo create[^\n]+", setup, flags=re.MULTILINE):
+        if re.search(r"--(?:push|template|add-readme|license|gitignore)\b", command):
+            fail("policy", "bootstrap creation must stay empty and must not push before disabling Actions")
 
 
 def expression_body(value: object, *, wrapped: bool = False) -> str:
@@ -998,7 +1032,9 @@ def check_policy_evals() -> None:
         fail("evals", f"cannot read eval cases: {error}")
         return
     required = {"personal-owner-refusal", "unsupported-check", "skills-private-transfer",
-                "personal-publish", "live-test-cleanup", "legacy-skills-finalize", "custom-org-transfer"}
+                "personal-publish", "live-test-cleanup", "legacy-skills-finalize", "custom-org-transfer",
+                "bootstrap-local-first", "bootstrap-remote-first", "publish-local-only",
+                "public-in-place", "skills-public-refusal"}
     if not isinstance(evals, list) or any(not isinstance(case, dict) for case in evals):
         fail("evals", "evals must be a list of objects")
         return

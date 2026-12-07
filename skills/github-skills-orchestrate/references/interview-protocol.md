@@ -35,11 +35,14 @@ A "yes" to outline design never authorizes publication, live testing, cleanup, o
    recommend UNGRADED / None. If requested, ask approval of a specific recorded exception, never a
    blanket custom-script permission. Do not pretend every meaningful outcome can be auto-graded.
 5. **Destination path.** Ask first about eventual destination, not a generic owner:
-   contribute to `skills` by private transfer, keep in my own handle or another organization, or legacy
-   already-private `skills` finalization. **Recommend private transfer to the GitHub `skills` organization
+   contribute to `skills` by private transfer, transfer to another organization, make the existing private
+   repository public where it resides, or legacy already-private `skills` finalization.
+   **Recommend private transfer to the GitHub `skills` organization
    by default**, unless the user already chose another destination. Explicitly offer another destination
-   organization for transfer of the personal repository, as well as keeping it in the personal handle.
+   organization for transfer, as well as public release without changing the owner/name. Keeping it
+   private without transfer is also valid. Public release of a `skills` repository belongs to maintainers.
    The build always begins in the authenticated user's own handle, regardless of destination.
+   Bootstrap creates the authoring repository and pushes the content; publish never creates it.
    `skills` means the `skills` organization, never `github/skills`. The legacy path is publish-only.
 6. **Review and approval.** Show the full outline using the bundled official template and rubric.
    Summarize decisions, exceptions, unresolved facts and review scope. Recommend default report-only
@@ -52,7 +55,9 @@ Read the approved outline and ask only about what it left open:
 
 1. Look up the authenticated login and actual/intended build owner. If they differ, **hard stop**;
    asking for an override is not an option. For a remote-less directory confirm the exact personal
-   target before writing, without creating or pushing a repository.
+   target before writing. Confirm local-first or remote-first setup and explicit repository creation/push
+   authorization. Recommend private authoring. Local-first content is pushed during bootstrap, not publish;
+   an explicit local-only request defers remote setup until a later authorized bootstrap round.
 2. Verify the toolkit tag exists; when a newer published release exists recommend a deliberate choice
    and apply the approved tag everywhere. A missing/unverifiable tag blocks bootstrap.
 3. Confirm graded versus UNGRADED steps and any exact, recorded exceptions. Ask for a missing approved

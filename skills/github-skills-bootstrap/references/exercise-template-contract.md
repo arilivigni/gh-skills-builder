@@ -14,11 +14,16 @@ tone, hard limits and transition choices; no upstream guidance is fetched at run
 
 - Bootstrap verifies `gh api user --jq .login` and the selected repository owner before writing.
   Only the authenticated user's own handle is allowed; any other owner is a hard stop, with no override.
+- Bootstrap owns repository creation and the initial push, including local-first authoring followed by
+  an explicitly authorized remote setup. See [repository setup](repository-setup.md).
 - At most 5 steps, a single issue, a 30-60 minute target and an easy first success.
 - Only allowlisted checks or exact recorded user-approved exceptions; no invented custom grading scripts.
 - Publish asks destination first. The official path transfers the personal repository **PRIVATE** to
   `skills` with the same name, rewriting the Copy Exercise badge before transfer and stopping at private.
-- All source-template workflows are disabled at publication. Learner copies have independent workflow
+- Publish never creates repositories: alternatives transfer the existing repository to another
+  organization or make it public where it resides with explicit authorization, except in `skills`.
+- All source-template workflows are disabled after the bootstrap push and re-checked at publication.
+  Learner copies have independent workflow
   state; the start workflow initializes that state before posting step 1.
 
 ## Canonical file set
@@ -667,7 +672,7 @@ change only the URL parameters:
 | `owner` | `%40me`, so the learner's own account is preselected |
 | `name` | `skills-` followed by the repository name |
 | `description` | `Exercise:+` followed by the exercise title, with words joined by `+` |
-| `visibility` | `public`, so the learner's copy does not use private Actions minutes. If the exercise itself is published as a private repository, publish switches this to `private`, so learners' copies do not expose its content |
+| `visibility` | Match the actual or approved initial repository visibility: `private` during private authoring, `public` for a public exercise. Only an authorized visibility change updates this value; never expose private content through a public-copy recommendation |
 
 Do not restyle the badge, add a second copy button, or keep the template's
 `<!-- (replace-me: Make sure to edit the URL ...) -->` reminder comment. The placeholder scan in
@@ -677,6 +682,9 @@ remains.
 The badge must use the real `template_owner` and `template_name` of the current repository. During an
 authorized transfer, rewrite the owner before transfer, then re-check afterward. The `skills` path makes
 no post-transfer content commit and keeps `visibility=private`.
+For private authoring, use `visibility=private` from bootstrap onward and adapt the README's public-copy
+recommendation to require a private learner copy. For an authorized public-in-place release, preserve
+owner/name and update visibility and the learner-copy guidance together.
 
 `template_name` is the repository name approved in the outline's Exercise identity section, `name` is
 `skills-` followed by that name, and `description` carries the approved title. Keep these aligned with

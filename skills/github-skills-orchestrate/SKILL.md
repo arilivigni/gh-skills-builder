@@ -77,10 +77,14 @@ moving on, confirm:
 Load `github-skills-bootstrap` against the approved outline. Follow its template-contract,
 toolkit-version, and completion requirements before reporting the build.
 The personal-handle hard stop comes before any file writes; no approval gate can override it.
+Bootstrap owns remote creation and the initial push, with explicit target/visibility and push approval.
+Support local-first content followed by remote creation/push in this phase, or an explicitly local-only
+round whose remote setup is deferred. Outline approval alone never authorizes remote mutations.
 
 At the end of **every** build round, stop and report:
 
 - files created or changed in this round,
+- local-only or remote-backed state, verified repository URL/ID, pushed commit and any deferred setup,
 - which steps are graded and what each check asserts,
 - decisions made on the user's behalf,
 - what to look at first,
@@ -118,11 +122,14 @@ release notes.
 
 Gate 4 passes only when the user explicitly authorizes the action and names the target. Propose the
 approved repository name as the default target, but do not treat the Gate 1 name approval as publish
-authorization. Confirm which path applies:
+authorization. Require the existing remote repository and reviewed pushed commit; if local-only, return
+to bootstrap for authorized remote setup, then review. Publish never creates a repository or performs
+the initial push. Confirm which path applies:
 
 - contribute to `skills`: private transfer from the personal source, unchanged name, badge rewritten
   before transfer, settings applied first, and a stop at private for maintainer handoff,
-- keep in my own handle or another organization, including an existing org-to-org transfer,
+- transfer the existing repository to another organization, including an existing org-to-org transfer,
+- make the existing private repository public in place, without changing its owner/name (not in `skills`),
 - legacy already-private `skills` repository: finalize questions only, no mutations.
 
 Ask destination first, then follow that path's safety sequence. Never create in `skills` or start in
@@ -130,7 +137,8 @@ Ask destination first, then follow that path's safety sequence. Never create in 
 repository public.
 Recommend private transfer to the GitHub `skills` organization by default unless a destination is already
 chosen. Explicitly offer another destination organization for transfer of the personal repository, or
-keeping the repository in the author's own handle. A recommendation is not authorization.
+public release where it currently resides. Keeping it private without transfer is also valid.
+A recommendation is not authorization; public exposure requires a separate explicit decision.
 
 ## Resuming mid-flight
 
@@ -140,6 +148,7 @@ If the user asks what is next on an existing exercise, determine the current pha
 | --- | --- |
 | No outline recorded (no `.github/exercise-outline.md` or other recorded outline) | Phase 1 |
 | Outline approved, no `.github/steps/` content | Phase 2 |
+| Local content only, with remote creation/initial push still pending | Phase 2 for authorized remote setup |
 | Steps and workflows exist | Phase 3 |
 | Steps and workflows exist **and** a recorded review sign-off exists | Phase 4 |
 

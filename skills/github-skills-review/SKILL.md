@@ -33,7 +33,11 @@ the exercise is not independent review.
    only read files and query whether the pinned toolkit tag exists. Run each check on its own so one failure
    does not hide the rest, and report each failure using the severity guide below. List any check you could
    not run under `Unverified checks`.
-7. Check tests or validation docs.
+7. Check tests or validation docs. Identify local-only versus remote-backed state. For a pushed source,
+   verify its URL/ID, reviewed commit, visibility, template flag and disabled workflows read-only against
+   the [bootstrap setup](../github-skills-bootstrap/references/repository-setup.md) handoff.
+   For local-only content, review files but mark remote setup and remote checks as pending/unverified;
+   resume bootstrap's authorized creation/push before publish. Review never creates the source repository.
 8. Apply the bundled [review checklist](references/review-checklist.md),
    [authoring guidance](../github-skills-bootstrap/references/exercise-authoring.md),
    [check policy](../github-skills-bootstrap/references/check-policy.md), and
@@ -145,7 +149,7 @@ Every step follows the contract's Step and activity rules, so learners meet the 
   `https://img.shields.io/badge/Copy%20Exercise-%E2%86%92-1f883d?style=for-the-badge&logo=github&labelColor=197935`.
 - The badge links to `https://github.com/new` with the correct `template_owner` and `template_name`, plus
   `owner=%40me`, `name=skills-<template_name>`, `description=Exercise:+<Title+words>`, and
-  `visibility=public`, or `visibility=private` for a privately published exercise.
+  `visibility=public`, or `visibility=private` for a private exercise, including during authoring.
 - The README ends with a `---` rule and the footer
   `&copy; <year> <holder> &bull; [Code of Conduct](...) &bull; [MIT License](https://gh.io/mit)`, whose year
   matches the `LICENSE` copyright line.

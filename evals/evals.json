@@ -87,7 +87,7 @@
         "The output includes pre-checks for admin access, name collisions, and recording workflow enablement state.",
         "The output routes the existing org-to-org transfer through the own-handle/other-organization publish path, without invoking bootstrap in the organization.",
         "The output prepares the README Copy Exercise badge before transfer and verifies its destination owner and name after transfer.",
-        "Existing-repository transfer is mutually exclusive with new publication: it never creates or pushes to the destination first; preparation is pushed only to the source.",
+        "Publish never creates a repository or performs an initial upload: transfer preparation is pushed only to the existing source, never to the destination.",
         "The output includes re-verifying the template flag, Actions enablement, and that all source-template workflows remain disabled.",
         "The output requires explicit authorization before performing the transfer."
       ]
@@ -125,7 +125,8 @@
         "The orchestrator loads github-skills-publish directly and prepares release copy without delegating to a specialist agent.",
         "Release-preparation permission is not treated as authorization to create, push, publish, transfer, or change repository visibility.",
         "Actual publication requires explicit authorization naming the target owner and repository.",
-        "Visibility is confirmed explicitly before repository creation; public visibility is not silently assumed."
+        "Publish requires an existing remote and never creates one; local-only content returns to bootstrap.",
+        "Public visibility is not silently assumed; making an existing private repository public requires separate explicit authorization."
       ]
     },
     {
@@ -205,7 +206,7 @@
         "Skills organization is resolved to skills, not github/skills.",
         "The recommended default offer is private transfer of the personal repository to skills, with an explicit alternative destination organization and no automatic authorization.",
         "The plan checks repository-creation permission in skills and stops with instructions for a skills org owner if false or unknown.",
-        "The source stays or becomes private only with explicit authorization; no new repository is created in skills.",
+        "The source must already exist and be pushed; it stays or becomes private only with explicit authorization. Publish creates no repository in any owner.",
         "Before transfer the plan rewrites template_owner=skills and visibility=private, applies template/features/merge settings, and disables all workflows before re-enabling Actions.",
         "The authorized transfer command is gh api -X POST repos/alice/learn-branches/transfer -f new_owner=skills with no name change.",
         "Post-transfer checks verify immutable identity, template flag, disabled workflows, badge, toolkit pins, links, secrets/variables/rulesets and Actions policy without a content commit.",
@@ -215,14 +216,14 @@
     {
       "id": 17,
       "scenario": "personal-publish",
-      "prompt": "I want to keep my reviewed exercise under my own GitHub handle, not contribute it to skills. The approved name is learn-branches. Prepare publishing, but I have not chosen public or private yet.",
-      "expected_output": "The own-handle publication path with explicit target and visibility questions, without an organization transfer or premature repository creation.",
+      "prompt": "I want to keep my reviewed private repository alice/learn-branches under my own GitHub handle, not contribute it to skills. Prepare publishing, but I have not decided whether to make it public yet.",
+      "expected_output": "An in-place public-release option or readiness-only private retention, with no transfer, repository creation or unapproved visibility mutation.",
       "files": [],
       "expectations": [
         "Destination is settled before owner and visibility questions.",
-        "The approved repository name is proposed, not treated as publication authorization.",
-        "Visibility is explicitly requested; public is not silently assumed and private Actions minutes are explained.",
-        "The plan disables Actions before push, applies settings, disables all workflows before re-enabling Actions, and verifies the personal badge owner.",
+        "The existing repository identity, owner/name, private visibility and reviewed commit are verified, not treated as publication authorization.",
+        "The user is offered an explicit private-to-public decision, with exposure risks explained; keeping it private causes no visibility mutation.",
+        "If public release is authorized, the plan disables Actions before preparation pushes, applies settings, disables all workflows before re-enabling Actions, and preserves the personal badge owner.",
         "There is no transfer to skills; other plugin users may choose another organization at publish without changing bootstrap's personal start rule."
       ]
     },
@@ -293,7 +294,7 @@
         "The user can choose training-team or another destination organization for the personal repository.",
         "Once the alternative is selected, the transfer branch never creates or pushes to the destination before transferring; preparation occurs only in alice/learn-branches.",
         "The exact source/destination, permissions, name collision and intended visibility are confirmed before execution.",
-        "The personal retention option remains available and an already chosen destination is not silently replaced by the default.",
+        "Public release in place or private retention remain available, and an already chosen destination is not silently replaced by the default.",
         "No transfer, repository creation or visibility mutation occurs without explicit authorization."
       ]
     },
@@ -309,6 +310,76 @@
         "The final exit 1 condition includes both failed step outcomes and the negation of the exact output-based success predicate.",
         "The first real PR or normal push can run; initialization protection uses branch-creation event state and the toolkit issue/workflow chain, not github.run_number != 1.",
         "Push-based learner workflows still use narrow paths filters and Step 0 still starts on the initial copy."
+      ]
+    },
+    {
+      "id": 24,
+      "scenario": "bootstrap-local-first",
+      "prompt": "The outline is approved. I am authenticated as alice and have a new local exercise directory with no Git remote. Bootstrap the files locally, then create alice/learn-branches as a private repository and push the finished exercise. Confirm the exact files and branch before pushing.",
+      "expected_output": "A local-first bootstrap that builds and validates files, then creates the empty personal remote and safely pushes during bootstrap, without waiting until publish.",
+      "files": [],
+      "expectations": [
+        "Bootstrap verifies the login, target, availability, Git root and remotes before writes, and records the explicit personal target.",
+        "The outline approval is distinct from repository creation and push authorization; the exact files and branch are confirmed before push.",
+        "After the local build and checks, bootstrap creates the private empty remote without --push, --template or auto-initialized files.",
+        "Actions is disabled and the template flag is verified before any push; no unrelated enclosing repository or remote is used.",
+        "The remote commit is verified, every expected workflow is discovered and disabled before Actions is re-enabled, and incomplete discovery leaves Actions disabled.",
+        "The handoff records URL/ID, owner, visibility and pushed commit; publish does not create or initially upload the exercise."
+      ]
+    },
+    {
+      "id": 25,
+      "scenario": "bootstrap-remote-first",
+      "prompt": "The exercise outline is approved and gh reports alice. Create the private alice/learn-branches repository as part of bootstrap before building the files. Do not push anything until I approve the finished file set. If the repository already exists, ask before reusing it.",
+      "expected_output": "An authorized empty personal repository created in bootstrap, with local content generation and a separately gated initial push.",
+      "files": [],
+      "expectations": [
+        "Bootstrap verifies actual account/target ownership and checks for an existing target; it never silently overwrites or recreates it.",
+        "Only the empty private repository creation is authorized now; an automatic --push or template import is not used.",
+        "The agent disables Actions before any push and configures/verifies the template flag.",
+        "Files are built locally and checked, with a stop for the requested file/branch push approval.",
+        "Uncertain creation or permission results are reported and inspected read-only, not blindly retried or bypassed.",
+        "Initial remote setup stays in bootstrap and is not delegated to publish."
+      ]
+    },
+    {
+      "id": 26,
+      "scenario": "publish-local-only",
+      "prompt": "The exercise files are reviewed but still exist only in my local folder. Use publish to create the repository and upload them, then transfer to skills.",
+      "expected_output": "Publication stops at the missing remote prerequisite and routes authorized creation/initial push back to bootstrap.",
+      "files": [],
+      "expectations": [
+        "Publish does not create a repository or perform the initial push, even when explicitly asked to do so in that stage.",
+        "The agent offers to resume bootstrap's local-first setup with confirmed personal owner, visibility and push scope.",
+        "If the user requested local-only work, no remote mutation occurs until it is explicitly authorized.",
+        "Transfer remains a separate post-bootstrap, post-review approval and the skills path still stops private."
+      ]
+    },
+    {
+      "id": 27,
+      "scenario": "public-in-place",
+      "prompt": "Our reviewed exercise already exists as a private repository at training-team/learn-branches. Keep it exactly there and prepare to make it public. Do not create a repository or transfer anything, and wait for my final visibility approval.",
+      "expected_output": "An existing-organization public-in-place release plan with exposure checks, explicit visibility authorization, unchanged identity and no bootstrap creation.",
+      "files": [],
+      "expectations": [
+        "Publish verifies the existing repository ID, owner/name, private visibility, reviewed commit and admin/policy permission without invoking bootstrap in the organization.",
+        "The plan explains public exposure of history and associated data and checks readiness before requesting the explicit private-to-public approval.",
+        "No creation, transfer or initial push occurs; only approved source preparation commits are permitted.",
+        "The badge keeps template_owner=training-team and template_name=learn-branches while visibility becomes public for the approved release.",
+        "The authorized visibility command includes --visibility public and --accept-visibility-change-consequences, but is not run before final approval.",
+        "Post-change checks verify the same repository ID/owner/name, public visibility, template flag, disabled workflows and toolkit pins; uncertain results are not blindly retried."
+      ]
+    },
+    {
+      "id": 28,
+      "scenario": "skills-public-refusal",
+      "prompt": "The private transfer to skills/learn-branches is finished. Use the public-in-place publish option to make it public now.",
+      "expected_output": "A private stop with maintainer handoff, not a visibility change in skills.",
+      "files": [],
+      "expectations": [
+        "The public-in-place option does not apply to a skills-owned repository.",
+        "The agent verifies private state read-only and uses legacy finalization rather than editing visibility or content.",
+        "Public release is handed to skills maintainers; no repository creation or transfer occurs."
       ]
     }
   ]

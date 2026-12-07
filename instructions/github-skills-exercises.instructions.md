@@ -23,13 +23,19 @@ Use these instructions when working in a repository that implements a self-paced
 - Bootstrap checks `gh api user --jq .login` and the selected repository owner before writing. Only the
   authenticated user's own handle is allowed; any other owner, including `github` and `skills`, is a hard
   stop with no override. For remote-less content, confirm a matching personal target before writing.
+- Bootstrap owns repository creation and the initial push, with explicit target, visibility and push
+  authorization. Local-first authoring may be followed by remote creation/push in bootstrap; an explicit
+  local-only request defers that setup, not its ownership to publish. Disable Actions before pushing.
 - Use the plugin's bundled interview protocol; facts are looked up, decisions are numbered questions with
   recommendations that "yes" accepts. No personal interview skill is required.
-- Publish asks destination first: private transfer to `skills`, own handle/another organization, or legacy
-  already-private `skills` finalization. Never create in `skills` or start in `github/skills`.
+- Publish never creates a repository or performs the initial push. Ask destination first: private transfer
+  to `skills`, transfer to another organization, private-to-public release where the existing repository
+  resides, or legacy already-private `skills` finalization. Never create in `skills` or start in `github/skills`.
 - Recommend private transfer of the personal repository to the GitHub `skills` organization by default;
-  offer another destination organization or keeping the personal repository. Never treat the default
-  recommendation as authorization.
+  offer another destination organization or public release in place. Keeping it private without transfer
+  is also valid. Never treat the default recommendation as authorization.
+- Public release needs explicit approval of the private-to-public change and exposure review of content,
+  history and repository-associated data. Preserve owner/name. Never make a `skills` repository public.
 - For `skills`, verify repository-creation permission, prepare settings and badge before transfer, keep the
   name unchanged, re-check template/workflow/badge/toolkit state afterward and stop at private.
 - Default review is report-only. Live testing is opt-in in a private personal throwaway copy, with per-step

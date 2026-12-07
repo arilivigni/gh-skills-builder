@@ -41,11 +41,15 @@ For a phase-specific request, load its skill while preserving the applicable pre
   name, destination intent and check decisions, after the bundled interview and outline requirements pass.
 - **Gate 2 — build satisfactory.** Report the build round using the bootstrap skill, then wait for the user
   to say it is satisfactory. Bootstrap's personal-handle hard stop has no override.
+  Bootstrap owns repository creation and the initial push, with separate authorization; local-first
+  authoring is supported. Report a local-only round's deferred remote setup explicitly.
 - **Gate 3 — review signed off.** Report findings and proposed fixes, then wait. Advance only when no blocking
   findings remain and the user signs off.
-- **Gate 4 — publish authorized.** Ask destination first: private transfer to `skills`, own handle/another
-  organization, or legacy private `skills` finalization. Recommend the `skills` transfer by default and
-  offer another destination organization for the personal repository. Require explicit authorization naming the target
+- **Gate 4 — publish authorized.** Require an existing pushed repository; publish never creates one.
+  Ask destination first: private transfer to `skills`, transfer to another organization, public release
+  in place, or legacy private `skills` finalization. Recommend the `skills` transfer by default and
+  offer another destination organization or public release without changing owner/name.
+  Require explicit authorization naming the target
   owner/repository (the approved name is only a default). Never auto-publish; follow the publish skill's
   private-transfer stop and maintainer handoff. Never create in `skills` or start in `github/skills`.
 

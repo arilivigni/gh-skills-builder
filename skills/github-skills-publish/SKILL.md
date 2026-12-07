@@ -1,31 +1,36 @@
 ---
 name: github-skills-publish
-description: "Prepare a GitHub Skills exercise for publication, contribution, or rollout. Use this when the user asks for release readiness, final checklist, README/marketplace copy, PR description, validation evidence, launch notes, or publishing guidance for a GitHub Skills-style exercise."
+description: "Publish an existing GitHub Skills exercise by transferring it to skills or another organization, or making it public where it resides. Use for publication planning, release readiness, final checklists, release copy and validation evidence; repository creation and the initial push belong to bootstrap."
 ---
 
 # Publish GitHub Skills exercise
 
-Use this skill for final release preparation after an exercise has been built and reviewed.
+Use this skill for final release preparation after an exercise has been built, pushed and reviewed.
+**Publish never creates a repository or performs the initial push.** If the exercise is local-only,
+stop publication and return to bootstrap for authorized remote creation/push, then obtain review sign-off.
+Later source-only preparation commits are permitted when explicitly authorized.
 
 ## Publication workflow
 
-1. **Ask destination FIRST**, before owner, visibility, or creation questions:
+1. **Ask destination FIRST**, before preparing a transfer or visibility change:
    - **A (recommended default): Transfer my personal repository to the GitHub `skills` organization**
      as PRIVATE, with its name unchanged.
-   - **B: Choose another destination organization for transfer**, or keep it in my own handle.
-     Existing org-to-org transfers remain supported.
+   - **B: Transfer to another destination organization.** Existing org-to-org transfers remain supported.
    - **C: Legacy: already a private repository in `skills`**, finalize questions only.
+   - **D: Make the existing private repository public where it currently resides**, without transfer.
+     This may be a personal account or another organization, but never `skills`.
    Offer A by default unless the user already chose a destination. Ask "Shall I prepare a private
    transfer of `LOGIN/REPO` to `skills/REPO` (recommended), or would you like another destination
-   organization or to keep it in your own handle?" Look up `LOGIN/REPO` first. The GitHub Skills
-   organization is `skills`, not the repository-style string `github/skills`. The recommendation is
+   organization or to make the existing repository public where it is?" Look up the actual source first.
+   Keeping it private without transfer is also valid: provide readiness notes without mutation.
+   The GitHub Skills organization is `skills`, not the repository-style string `github/skills`. The recommendation is
    neither permission to transfer nor permission to make anything public.
-2. Confirm the approved outline, exact repository identity and review sign-off. Bootstrap must have started
-   in the authenticated user's own handle, not the eventual destination. Existing published repositories
-   may use B's transfer route without running bootstrap in an organization.
+2. Confirm the approved outline, existing repository identity, pushed commit and review sign-off.
+   Bootstrap must have started in the authenticated user's own handle, not the eventual destination. Existing published repositories
+   may use B or D without running bootstrap in an organization.
 3. Confirm learner-flow evidence, workflow safety, images, links, badges and remaining risks.
 4. Prepare release/contribution copy and the [settings handoff](references/repository-settings.md).
-   Preparing notes is not authorization to create, push, transfer or change visibility.
+   Preparing notes is not authorization to push, transfer or change visibility.
 
 ## If publishing a repository is requested
 
@@ -40,10 +45,9 @@ state. Require explicit permission for source preparation as well as transfer. S
 
 ### Path A: contribute to skills by PRIVATE transfer
 
-1. Require the source owner to equal the authenticated personal login. For local-only content, obtain
-   authorization for both `LOGIN/REPO` creation and eventual `skills/REPO` transfer, then create the empty
-   personal repository **private**. Never create it in `skills`. Keep the name unchanged for this path.
-2. **Before creation or transfer preparation**, check source admin access (if it exists), no name collision
+1. Require an existing, pushed source whose owner equals the authenticated personal login. Local-only
+   content returns to bootstrap; do not create or initially push it here. Keep the name unchanged.
+2. **Before transfer preparation**, check source admin access, no name collision
    in `skills`, and permission to create repositories in `skills`:
 
    ```bash
@@ -80,40 +84,16 @@ state. Require explicit permission for source preparation as well as transfer. S
 8. Perform all [post-transfer checks](#post-transfer-checks). **STOP at private**. Making it public is for
    `skills` maintainers, not this skill. Provide the handoff and any unresolved permission/settings gaps.
 
-### Path B: own handle or another organization
+### Path B: transfer to another organization
 
-Retain the general publish flow for other plugin users. Publishing may target an owner the user chooses;
-this does not relax bootstrap's personal-handle rule. If the destination is `skills`, use A or C instead.
-Ask for the alternative organization login and resolve it before preparing changes. When the source is
-an existing personal repository and the user chooses an organization, **recommend transferring that
-repository via B2**, not creating a second repository. Confirm the exact source/destination and the
-intended visibility; the private-only rule for `skills` is not silently imposed on other organizations.
+Ask for the alternative organization login and resolve it before preparing changes. Transfer the existing
+personal or organizational source, not a new copy. This does not relax bootstrap's personal-handle rule.
+If the destination is `skills`, use A or C instead; an organizational source cannot bypass A's personal
+source requirement. Confirm the intended visibility; preserve it unless a separate change is authorized.
+The private-only rule for `skills` is not silently imposed on other organizations.
 
-Choose **B1 or B2 before any creation or push**. They are mutually exclusive. An existing-repository
-transfer never creates or pushes to the destination first.
-
-#### B1: new publication or update in place
-
-1. Confirm exact target owner/repository and whether it already exists. Default to the approved outline
-   name; if changed, update the saved outline and badge together. Never overwrite an unrelated repository.
-2. Ask **public or private** explicitly before creation. Public is common because private repositories
-   consume Actions minutes, but never silently assume public. Existing visibility stays unchanged without
-   separate authorization. Update badge visibility to match.
-3. Check creation permission for a new target or admin permission for an existing one. For a new target:
-
-   ```bash
-   # VISIBILITY is --public or --private, exactly as explicitly approved.
-   gh repo create OWNER/REPO VISIBILITY --description "Exercise: TITLE"
-   gh api -X PUT repos/OWNER/REPO/actions/permissions -F enabled=false
-   ```
-
-   For an existing target, skip creation and disable Actions before pushing. If that fails, do not push.
-4. Apply author-level settings, badge owner/name, description, license/footer and topics before pushing.
-5. Push to the explicitly selected target (do not assume `origin` names it). Disable all workflows before
-   re-enabling repository Actions. Verify template flag, badge, toolkit pins, permissions and visibility.
-#### B2: transfer the personal repository to another organization (or an existing org-to-org transfer)
-
-Skip **all B1 steps**, especially destination creation and destination pushes. Confirm the source exists,
+Transfer and in-place public release are **mutually exclusive choices**, not consecutive default steps.
+Never create or push to the destination before transfer. Confirm the source exists,
 source admin access, destination creation permission, and that no same-name destination exists. If it does,
 stop; do not overwrite or delete it to make room. Record workflow states and explain redirects.
 Prepare badge/links and settings on the source, with Actions disabled, and push **only to the source**.
@@ -136,6 +116,36 @@ finalize questions: review sign-off/evidence, badge and toolkit verification, ma
 handoff and unresolved risks. Do not create, transfer, push, edit content, change visibility or run bootstrap.
 Report missing settings for maintainers rather than applying them. If public, stop: this legacy path does
 not authorize a visibility change. Keep the repository private; maintainers own any later public release.
+
+### Path D: make the existing repository public in place
+
+1. Resolve the existing repository URL, immutable ID, owner/name, reviewed commit and visibility.
+   The owner/name must stay unchanged. Require source admin access and permission under the owner's
+   visibility policy. For a `skills` source, use C; **never make a skills repository public**.
+   If already public, report that fact and offer readiness notes without repeating a visibility mutation.
+   Local-only content returns to bootstrap, not a new-repository branch in publish.
+2. Explain the exposure of content, Git history and repository-associated information such as issues,
+   releases and workflow logs/artifacts. Review those surfaces for material not approved for public
+   release; do not print secret values. Stop if public-readiness checks are incomplete. Making the
+   repository private again cannot undo copies or prior public exposure.
+3. Obtain explicit authorization naming `OWNER/REPO` and the **private-to-public** change, separately
+   from review sign-off or approval to transfer. If the user keeps it private, stop with readiness notes.
+4. With authorized preparation scope, disable Actions before pushing any preparation commit, apply
+   author-level settings, and set badge `visibility=public` while preserving `template_owner` and
+   `template_name`. Disable all source-template workflows before re-enabling Actions and verify each
+   remains disabled. If release is abandoned, report the badge mismatch and seek approval to restore it.
+5. Reconfirm the repository ID, current private visibility and release approval immediately before:
+
+   ```bash
+   gh repo edit OWNER/REPO --visibility public --accept-visibility-change-consequences
+   ```
+
+   **No transfer, repository creation or initial push occurs in this path.** On an uncertain result,
+   inspect the same repository read-only; do not blindly retry or attempt an automatic rollback.
+6. Verify the same repository ID/owner/name is now public, the approved commit remains in place, the
+   template flag is set, all workflows remain disabled, and the badge uses the unchanged owner/name
+   with `visibility=public`. Re-check toolkit pins and report settings affected by the visibility change,
+   including Actions/access/rulesets. Report gaps rather than claiming release is complete.
 
 ### Post-transfer checks
 

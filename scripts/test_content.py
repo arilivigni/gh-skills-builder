@@ -59,9 +59,14 @@ class ContentPolicyTests(unittest.TestCase):
             ("publish", "-f new_owner=skills"),
             ("publish", "template_owner=skills"),
             ("publish", "**STOP at private**"),
-            ("publish", "### Path B: own handle or another organization"),
+            ("publish", "### Path B: transfer to another organization"),
             ("publish", "recommended default"),
-            ("publish", "Skip **all B1 steps**"),
+            ("publish", "**Publish never creates a repository or performs the initial push.**"),
+            ("publish", "owner/name must stay unchanged"),
+            ("publish", "**never make a skills repository public**"),
+            ("publish", "Stop if public-readiness checks are incomplete"),
+            ("publish", "Obtain explicit authorization naming `OWNER/REPO` and the **private-to-public** change"),
+            ("publish", "--accept-visibility-change-consequences"),
             ("review", "**default to keep**"),
             ("review", "Never delete the exercise"),
         ):
@@ -74,6 +79,49 @@ class ContentPolicyTests(unittest.TestCase):
                 validator.check_lifecycle_policy()
                 self.assert_failure("[policy]")
                 path.write_text(original)
+
+    def test_creation_cannot_move_back_to_publish(self):
+        path = self.root / "skills/github-skills-publish/SKILL.md"
+        original = path.read_text()
+        for command in (
+            "gh repo create OWNER/REPO --private",
+            "gh api -X POST user/repos -f name=exercise",
+            "gh api -X POST orgs/OWNER/repos -f name=exercise",
+        ):
+            with self.subTest(command=command):
+                path.write_text(original + f"\n```bash\n{command}\n```\n")
+                validator.failures.clear()
+                validator.check_lifecycle_policy()
+                self.assert_failure("publish must not contain repository creation commands")
+
+    def test_bootstrap_cannot_upload_before_actions_protection(self):
+        path = self.root / "skills/github-skills-bootstrap/references/repository-setup.md"
+        original = path.read_text()
+        for option in ("--push", "--template skills/exercise-template", "--add-readme"):
+            with self.subTest(option=option):
+                path.write_text(original.replace(
+                    'gh repo create LOGIN/NAME VISIBILITY --description "Exercise: TITLE"',
+                    f'gh repo create LOGIN/NAME VISIBILITY {option} --description "Exercise: TITLE"',
+                ))
+                validator.failures.clear()
+                validator.check_lifecycle_policy()
+                self.assert_failure("must not push before disabling Actions")
+        for clause in ("**Before any push**", "leave Actions disabled", "explicit visibility approval"):
+            with self.subTest(clause=clause):
+                self.assertIn(clause, original)
+                path.write_text(original.replace(clause, "removed"))
+                validator.failures.clear()
+                validator.check_lifecycle_policy()
+                self.assert_failure("[policy]")
+
+    def test_local_only_publish_returns_to_bootstrap(self):
+        self.mutate(
+            "skills/github-skills-publish/SKILL.md",
+            "return to bootstrap for authorized remote creation/push",
+            "create the remote during publication",
+        )
+        validator.check_lifecycle_policy()
+        self.assert_failure("[policy]")
 
     def test_unapproved_custom_check_cannot_be_downgraded(self):
         self.mutate(

@@ -3,11 +3,14 @@
 Adapted from `skills/exercise-creator` at `0cd52d0c2abc1296945258c2c662eb82a5e6b328`:
 `docs/guide/checklist/repository-settings.md` and `.github/skills/publish-exercise/SKILL.md`.
 Provenance and MIT license: [snapshot manifest](../../github-skills-orchestrate/references/exercise-creator-snapshot.json).
-Plugin adaptation: settings split by responsibility; no public-visibility step.
+Plugin adaptation: settings split by responsibility; official publication stops at private.
+The plugin's publish skill separately supports an authorized public release outside `skills`.
 
-## Author-applied settings, before transfer
+## Author-applied settings, before transfer or public release
 
-After authorization, apply to the personal source repository:
+After authorization, apply to the existing source repository. Bootstrap creates it and performs its
+initial push; publishing never creates a new target. For an existing organizational source, verify
+permission rather than routing content creation through bootstrap:
 
 ```bash
 gh api -X PATCH repos/OWNER/REPO \

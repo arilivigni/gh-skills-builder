@@ -20,8 +20,10 @@ not the rendered learner step: bootstrap applies the canonical Theory/Activity h
 - **Duration:** (replace-me: estimate within 30-60 minutes)
 - **Issue count:** 1
 - **Deadline or release context:** (replace-me: context or None)
-- **Destination:** (replace-me: contribute to skills / own handle or another organization / legacy private skills)
+- **Destination:** (replace-me: private transfer to skills / transfer to another organization / public in place / keep private / legacy private skills)
 - **Build owner:** (replace-me: authenticated gh login; never the eventual organization)
+- **Bootstrap setup:** (replace-me: local-first then create/push / empty remote first / local-only for now)
+- **Initial visibility:** (replace-me: private recommended; explicit creation approval required)
 
 ## Exercise identity
 

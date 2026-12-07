@@ -7,9 +7,14 @@ Current plugin version: **3.1.0**
 - **Personal-handle start rule:** bootstrap verifies the authenticated `gh` login and refuses every other
   owner, including `github` and `skills`, before writing. There is no override. The start workflow still
   keeps `push` enabled and the `is_template` guard.
+- **Creation belongs to bootstrap:** create the authoring repository and perform the initial push in
+  bootstrap, with explicit target, visibility and push approval. Local-first authoring can be pushed
+  later in the same phase; an explicitly local-only round reports remote setup as deferred.
 - **Destination-first publishing:** the recommended default is a private transfer of your personal
   repository to the GitHub `skills` organization. You can instead specify another destination
-  organization for transfer, keep it in your handle, or finalize an existing private `skills` repository read-only.
+  organization for transfer, make the existing private repository public where it resides, or finalize
+  an existing private `skills` repository read-only. Publish never creates a repository or performs the
+  initial push. Keeping it private without transfer is also valid.
   The `skills` path checks creation permission, applies author settings and rewrites the badge **before**
   transferring with the name unchanged. It never creates in `skills` and stops at private; maintainers
   handle organization settings and any later public release.
@@ -127,12 +132,12 @@ The plugin provides five lifecycle skills:
 - `/github-skills-orchestrate` — run the whole loop with approval gates between every round.
 - `/github-skills-outline` — run the bundled interview and official template/rubric, approving identity,
   destination, learner journey and allowlist-aware check decisions at Gate 1.
-- `/github-skills-bootstrap` — verify the personal owner, save the approved outline, and build the README,
-  numbered steps/workflows and starter structure with allowlisted grading and contract checks.
+- `/github-skills-bootstrap` — verify the personal owner, save the approved outline, build content with
+  allowlisted grading, and create/push the authoring repository with authorization, including local-first setup.
 - `/github-skills-review` — report prioritized findings, run installed author tools without adding files to
   the exercise, and optionally run a consent-gated live test with an artifact manifest.
-- `/github-skills-publish` — ask destination first, prepare evidence and apply the authorized personal,
-  other-organization or private `skills` transfer path; legacy private `skills` finalization is read-only.
+- `/github-skills-publish` — operate on an existing repository: transfer to `skills` privately or another
+  organization, or make it public in place; legacy private `skills` finalization is read-only.
 
 ### Template contract reference
 
@@ -159,6 +164,7 @@ live upstream guidance; the explicit toolkit-tag check is separate.
   [quality rubric](skills/github-skills-outline/references/outline-quality-rubric.md)
 - [Authoring and transition guide](skills/github-skills-bootstrap/references/exercise-authoring.md) and
   [check policy](skills/github-skills-bootstrap/references/check-policy.md)
+- [Bootstrap repository setup](skills/github-skills-bootstrap/references/repository-setup.md)
 - [Review checklist](skills/github-skills-review/references/review-checklist.md) and
   [testing/cleanup guide](skills/github-skills-review/references/testing-guide.md)
 - [Repository settings and maintainer handoff](skills/github-skills-publish/references/repository-settings.md)
@@ -203,6 +209,7 @@ Use /github-skills-outline to define objectives, learner steps, and validation i
 ```
 @github-skills-orchestrator Use the approved outline to scaffold the exercise.
 Use /github-skills-bootstrap to create README content, steps, workflows, and validation guidance.
+Build locally first, then confirm the personal target and visibility before creating the remote and pushing.
 ```
 
 #### 3. Review before launch
@@ -227,9 +234,11 @@ Rewrite the Copy Exercise badge before transfer and wait for my explicit authori
 ```
 
 The default offer is a private transfer to `skills`. For another destination, specify its organization
-login; the personal repository can be transferred there instead. Keeping it in your own handle and
-existing org-to-org transfers remain supported. Destination selection and release notes are not
-publication authorization.
+login; the existing repository can be transferred there instead, including org-to-org transfers.
+Alternatively, publish can make an existing private repository public without changing its owner/name.
+This option is not available for `skills`; its maintainers handle public release. Public exposure needs
+explicit approval, and keeping the repository private without transfer is also valid. Destination
+selection and release notes are not publication authorization.
 
 ## How It Works
 
@@ -237,9 +246,11 @@ The plugin splits exercise creation into four focused phases so the human can ap
 
 - **Outline first** — define the learner outcome, scenario, exercise title, repository name, steps, and validation signals. Every step needs one Theory block and one or more Activity blocks, numbered when there are several.
 - **Bootstrap second** — verify the authenticated personal owner before writing, then create or update
-  assets only after outline approval, starting with the saved outline and README identity.
+  assets only after outline approval, starting with the saved outline and README identity. Create the
+  GitHub repository and push here with authorization, either remote-first or after building locally.
 - **Review third** — catch weak validation, unsafe workflow behavior, unclear learner instructions, inconsistent step and activity structure, a broken Copy Exercise badge, and accessibility issues.
-- **Publish last** — assemble release evidence and handoff notes for contribution, rollout, or org transfer.
+- **Publish last** — use the existing pushed repository for an authorized transfer or private-to-public
+  release in place. Local-only content returns to bootstrap for remote setup rather than being uploaded here.
 
 The Orchestrator agent runs these phases as a loop with four gates and **stops for a user check-in after every
 build round and every review round**, so work is never chained build → review → build without a user
@@ -307,8 +318,8 @@ Test prompts are in `evals/evals.json`. They cover outline creation, exercise na
 publish readiness, direct skill routing, report-only review and approved fix rounds, orchestrated loop
 handling, org-to-org transfer, multi-activity steps that follow the template, and review findings for
 inconsistent activities, badge blocks, and the Copy Exercise badge and footer. Version 3.1.0 adds owner
-refusals, unsupported-check decisions, the three publish destinations, live-test cleanup consent, bundled
-interviews and hard limits. These prompts describe
+refusals, unsupported-check decisions, transfer/public-in-place choices, local-first bootstrap and remote
+creation ownership, live-test cleanup consent, bundled interviews and hard limits. These prompts describe
 behavioral expectations; they do not enforce permissions or establish independent review.
 
 ## Release process (SemVer)
@@ -357,7 +368,7 @@ It checks that:
 | Badge canonicalization | Restyled or recolored prompt, terminal, or Copy Exercise badges. |
 | Badge blocks | A prompt or terminal badge split from its blockquote, missing the bare `>` line, using alt text other than `Static Badge`, or followed by the wrong fence language (`prompt` for Prompt and CLI Prompt, `bash` for Terminal). |
 | Pinned tag resolves (`--online`) | Pinning a draft release, whose git tag does not exist and which breaks every generated workflow. |
-| Lifecycle policy | Missing owner hard stop, destination/private-transfer gates, allowlist, severity mapping, interview or cleanup clauses. |
+| Lifecycle policy | Missing owner hard stop, bootstrap creation/push ownership, transfer/public-release gates, allowlist, severity mapping, interview or cleanup clauses; unsafe automatic bootstrap pushes or creation commands in publish. |
 | Executable grading skeletons | Non-allowlisted actions/commands, missing START/END markers, results rows, failure gate or grading dependency; lost start push/guard. |
 | Bundled references | Missing teaching material or changed lint/spell configuration. Stale or missing provenance emits a warning, not a failure. |
 | Version and eval coverage | README/manifest/eval version mismatch or missing required behavioral scenarios. |
