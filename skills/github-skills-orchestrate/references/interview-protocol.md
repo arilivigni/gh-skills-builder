@@ -41,7 +41,8 @@ A "yes" to outline design never authorizes publication, live testing, cleanup, o
    by default**, unless the user already chose another destination. Explicitly offer another destination
    organization for transfer, as well as public release without changing the owner/name. Keeping it
    private without transfer is also valid. Public release of a `skills` repository belongs to maintainers.
-   The build always begins in the authenticated user's own handle, regardless of destination.
+   Record the build owner separately: the authenticated user's own handle or a permitted organization,
+   never `github` or `skills`. Public-in-place release keeps the same owner.
    Bootstrap creates the authoring repository and pushes the content; publish never creates it.
    `skills` means the `skills` organization, never `github/skills`. The legacy path is publish-only.
 6. **Review and approval.** Show the full outline using the bundled official template and rubric.
@@ -53,9 +54,12 @@ A "yes" to outline design never authorizes publication, live testing, cleanup, o
 
 Read the approved outline and ask only about what it left open:
 
-1. Look up the authenticated login and actual/intended build owner. If they differ, **hard stop**;
-   asking for an override is not an option. For a remote-less directory confirm the exact personal
-   target before writing. Confirm local-first or remote-first setup and explicit repository creation/push
+1. Look up the authenticated login, actual/intended build owner and account type. Apply the
+   [build-owner preflight](../../github-skills-bootstrap/SKILL.md#build-owner-preflight): the personal
+   owner must match the login, or an explicitly selected organization must pass the relevant permission
+   checks. Refuse `github`, `skills`, another user's account and false/unknown permissions without an
+   override. For a remote-less directory confirm the exact target before writing.
+   Confirm local-first or remote-first setup and explicit repository creation/push
    authorization. Recommend private authoring. Local-first content is pushed during bootstrap, not publish;
    an explicit local-only request defers remote setup until a later authorized bootstrap round.
 2. Verify the toolkit tag exists; when a newer published release exists recommend a deliberate choice

@@ -1,6 +1,6 @@
 ---
 name: github-skills-bootstrap
-description: "Create a GitHub Skills exercise and its repository in the authenticated user's own handle from an approved outline, including local-first authoring followed by an authorized push. Use for repository creation, exercise files, step Markdown, workflows or starter content; refuse non-personal owners before writing."
+description: "Create a GitHub Skills exercise and its repository in the authenticated user's own handle or a permitted organization from an approved outline, including local-first authoring followed by an authorized push. Use for repository creation, exercise files, step Markdown, workflows or starter content; verify the selected owner and permissions before writing."
 ---
 
 # Bootstrap GitHub Skills exercise
@@ -13,23 +13,27 @@ Bootstrap owns repository creation and the initial push; publish only operates o
 > workflow skeletons, reusable workflow inputs and outputs, action pins, chaining rules, and Markdown
 > skeletons implemented by `skills/exercise-template` and `skills/exercise-toolkit`. Also read the bundled
 > [authoring guidance](references/exercise-authoring.md) and [check policy](references/check-policy.md).
-> Existing conventions never override the personal-owner hard stop or allowlist/exception policy.
+> Existing conventions never override the build-owner preflight or allowlist/exception policy.
 
-## Personal-handle hard stop
+## Build-owner preflight
 
 Before writing **any** exercise content, resolve `gh api user --jq .login`. For an existing target, resolve
-its actual owner with `gh repo view LOGIN/NAME --json name,owner,url`. For a new target, confirm the exact
-intended `LOGIN/NAME` and check availability without creating it. Compare the owner login
-case-insensitively with the authenticated login; verify it is a personal account. Do not infer identity
-from Git config. If authentication, ownership or target availability cannot be verified, stop.
+its actual owner with `gh repo view OWNER/NAME --json name,owner,url`. For a new target, confirm the exact
+intended `OWNER/NAME` and check availability without creating it. Resolve the owner's account type and
+compare logins case-insensitively; do not infer identity from Git config.
 
-Bootstrap creates exercise content only in the user's **own handle**. Hard stop for any other owner,
-including `github` and `skills`, other organizations, or another person's account. **No override flag.**
-Do not write files, create repositories, push, or offer to bypass this rule. Explain how to select an
-author-owned workspace instead. A future `skills` destination is not the build owner.
+Bootstrap supports the authenticated user's **own handle or a permitted organization** explicitly
+selected by the user. Apply the [repository setup ownership checks](references/repository-setup.md#owner-and-permission-checks):
+verify organization creation permission for a new target, or admin and push permission for an existing
+target. Membership alone is not permission. If authentication, ownership, permissions or target
+availability cannot be verified, stop before writing or mutating a remote.
 
-For a directory without a remote, require an explicitly confirmed `LOGIN/NAME` personal target matching
-the authenticated login, record it in the outline, and check it again before later rounds. Local-first
+Hard stop for `github` and `skills`, and for another person's account. **No override flag.**
+Do not write files, create repositories, push, or bypass a permission failure for these targets.
+A future `skills` destination is not the build owner; organization authoring elsewhere is supported.
+
+For a directory without a remote, require an explicitly confirmed `OWNER/NAME` target satisfying these
+checks, record it in the outline, and check it again before later rounds. Local-first
 authoring is supported: build locally, then create the remote and push in this bootstrap phase with
 explicit authorization. A local-only request does not authorize creation or push; report the remote
 handoff as pending until the user resumes bootstrap. For legacy private repositories already in `skills`,
@@ -44,8 +48,8 @@ Do not start until you have:
    with each activity's troubleshooting tips planned.
 3. A decision for each step on whether it is graded and what the grading check asserts.
 4. An approved exercise title and repository name from the outline's Exercise identity section.
-5. A verified personal build owner, at most 5 steps, a single issue, an easy first step and a 30-60 minute
-   target. Resolve oversized designs through outline, not by quietly adding steps.
+5. A verified personal or permitted organization build owner, at most 5 steps, a single issue, an easy
+   first step and a 30-60 minute target. Resolve oversized designs through outline, not by quietly adding steps.
 
 Run the short [bundled interview protocol](../github-skills-orchestrate/references/interview-protocol.md)
 only for unresolved choices: owner, local-first or remote-first setup, creation/push authorization,
@@ -56,7 +60,7 @@ look up facts rather than asking for them.
 If the outline is missing a Theory or an Activity for any step, or has no approved title and repository
 name, stop and resolve it with the user. Do not invent filler content or pick a name on the user's behalf.
 
-## Inspect the workspace and personal target
+## Inspect the workspace and selected target
 
 Before editing, identify existing conventions:
 
@@ -85,8 +89,8 @@ gives later rounds and resumption a durable record of the outline:
 3. Fill the Copy Exercise badge from the Exercise identity, following the contract's Copy Exercise badge
    rules. Keep the badge markup and image exactly as the skeleton has them and change only the link:
    `template_name` is the approved repository name, `name` is `skills-<repository name>`, and `description`
-   is `Exercise:+` followed by the approved title with words joined by `+`. Use the verified personal
-   build owner for `template_owner`, not a future organization destination. Publish rewrites it before
+   is `Exercise:+` followed by the approved title with words joined by `+`. Use the verified
+   build owner for `template_owner`, not a future transfer destination. Publish rewrites it before
    a transfer.
 4. End the README with the skeleton's footer, using the year and copyright holder from the `LICENSE`
    copyright line, or the current year when that line has none. For a new standalone repository without a
@@ -96,7 +100,7 @@ gives later rounds and resumption a durable record of the outline:
 
 Create the GitHub repository and push only under the
 [repository setup procedure](references/repository-setup.md), with explicit authorization naming
-`LOGIN/NAME`, visibility, files and branch. Outline approval alone is not permission to create or push.
+`OWNER/NAME`, visibility, files and branch. Outline approval alone is not permission to create or push.
 For local-first work, finish the local build and checks before the initial push. For remote-first work,
 create the empty target after the identity checks and authorization, then build locally and push.
 Neither mode transfers ownership or changes an existing repository from private to public.
@@ -365,12 +369,12 @@ Do not report the bootstrap as done until all of these hold:
     visibility, including `private` during authoring. The README ends with a `---` rule and the `&copy;`
     footer, whose year matches the `LICENSE` copyright year.
 12. The README title matches the approved exercise title, and the badge's `template_owner` and
-    `template_name` are the verified personal build owner and approved repository name until publish.
+    `template_name` are the verified build owner and approved repository name until publish.
 13. The start workflow keeps `push` enabled and the `is_template` guard. The advertised "copy and wait"
     start path must have an event behind it.
 14. Check actions obey the allowlist; every exception has exact recorded user approval. No invented custom
     grading scripts, extra issues, or more than 5 steps are introduced.
-15. If remote setup was authorized, verify the personal repository URL/ID, approved commit and branch,
+15. If remote setup was authorized, verify the selected repository URL/ID, approved commit and branch,
     visibility, template flag and disabled workflows. A local-only build may complete its file checks,
     but must report remote setup as deferred; it is not ready for publish until bootstrap pushes it.
 

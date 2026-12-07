@@ -4,13 +4,14 @@ Current plugin version: **3.1.0**
 
 ## Behaviour changes in 3.1.0
 
-- **Personal-handle start rule:** bootstrap verifies the authenticated `gh` login and refuses every other
-  owner, including `github` and `skills`, before writing. There is no override. The start workflow still
-  keeps `push` enabled and the `is_template` guard.
+- **Verified build owner:** bootstrap supports your own handle or a permitted organization with explicit
+  target approval and verified creation or existing-repository permissions. It refuses initial authoring
+  in `github`, `skills` or another user's account. The start workflow still keeps `push` enabled and the
+  `is_template` guard.
 - **Creation belongs to bootstrap:** create the authoring repository and perform the initial push in
   bootstrap, with explicit target, visibility and push approval. Local-first authoring can be pushed
   later in the same phase; an explicitly local-only round reports remote setup as deferred.
-- **Destination-first publishing:** the recommended default is a private transfer of your personal
+- **Destination-first publishing:** the recommended default is a private transfer of your existing
   repository to the GitHub `skills` organization. You can instead specify another destination
   organization for transfer, make the existing private repository public where it resides, or finalize
   an existing private `skills` repository read-only. Publish never creates a repository or performs the
@@ -132,8 +133,9 @@ The plugin provides five lifecycle skills:
 - `/github-skills-orchestrate` — run the whole loop with approval gates between every round.
 - `/github-skills-outline` — run the bundled interview and official template/rubric, approving identity,
   destination, learner journey and allowlist-aware check decisions at Gate 1.
-- `/github-skills-bootstrap` — verify the personal owner, save the approved outline, build content with
-  allowlisted grading, and create/push the authoring repository with authorization, including local-first setup.
+- `/github-skills-bootstrap` — verify the selected owner and permissions, save the approved outline,
+  build content with allowlisted grading, and create/push the authoring repository with authorization,
+  including local-first setup.
 - `/github-skills-review` — report prioritized findings, run installed author tools without adding files to
   the exercise, and optionally run a consent-gated live test with an artifact manifest.
 - `/github-skills-publish` — operate on an existing repository: transfer to `skills` privately or another
@@ -209,7 +211,8 @@ Use /github-skills-outline to define objectives, learner steps, and validation i
 ```
 @github-skills-orchestrator Use the approved outline to scaffold the exercise.
 Use /github-skills-bootstrap to create README content, steps, workflows, and validation guidance.
-Build locally first, then confirm the personal target and visibility before creating the remote and pushing.
+Build locally first, then confirm the target in my handle or a permitted organization and its visibility
+before creating the remote and pushing.
 ```
 
 #### 3. Review before launch
@@ -229,7 +232,7 @@ Use /github-skills-publish to produce validation evidence, PR description, relea
 To contribute an official exercise:
 
 ```
-@github-skills-orchestrator Use /github-skills-publish to prepare my personal exercise for a private transfer to skills.
+@github-skills-orchestrator Use /github-skills-publish to prepare my existing exercise for a private transfer to skills.
 Rewrite the Copy Exercise badge before transfer and wait for my explicit authorization. Stop at private.
 ```
 
@@ -245,9 +248,10 @@ selection and release notes are not publication authorization.
 The plugin splits exercise creation into four focused phases so the human can approve the learning design before repository automation is generated:
 
 - **Outline first** — define the learner outcome, scenario, exercise title, repository name, steps, and validation signals. Every step needs one Theory block and one or more Activity blocks, numbered when there are several.
-- **Bootstrap second** — verify the authenticated personal owner before writing, then create or update
-  assets only after outline approval, starting with the saved outline and README identity. Create the
-  GitHub repository and push here with authorization, either remote-first or after building locally.
+- **Bootstrap second** — verify the selected personal or organization owner and permissions before
+  writing, then create or update assets only after outline approval, starting with the saved outline and
+  README identity. Create the GitHub repository and push here with authorization, either remote-first or
+  after building locally.
 - **Review third** — catch weak validation, unsafe workflow behavior, unclear learner instructions, inconsistent step and activity structure, a broken Copy Exercise badge, and accessibility issues.
 - **Publish last** — use the existing pushed repository for an authorized transfer or private-to-public
   release in place. Local-only content returns to bootstrap for remote setup rather than being uploaded here.

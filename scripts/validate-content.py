@@ -652,10 +652,14 @@ def check_lifecycle_policy() -> None:
             "interview-protocol.md", "exercise-outline-template.md", "outline-quality-rubric.md",
             "check-policy.md", "at most 5 steps", "a single issue", "30-60 minute",
             "first step easy", "ungraded", "user-approved exception", "private transfer",
+            "own handle or a permitted organization",
         ),
         "skills/github-skills-bootstrap/SKILL.md": (
-            "gh api user --jq .login", "own handle", "hard stop", "no override flag",
-            "including github and skills", "before writing", "interview-protocol.md",
+            "gh api user --jq .login", "own handle or a permitted organization",
+            "build-owner preflight", "hard stop for github and skills", "no override flag",
+            "another person's account", "before writing", "interview-protocol.md",
+            "verify organization creation permission for a new target",
+            "admin and push permission for an existing target",
             "check-policy.md", "never invents custom grading scripts", "ungraded",
             "user-approved exception", "at most 5 steps", "a single issue",
             "if: !github.event.repository.is_template", "keep push enabled",
@@ -692,20 +696,30 @@ def check_lifecycle_policy() -> None:
             "gh api -x post repos/owner/repo/transfer -f new_owner=skills",
             "stop at private", "post-transfer checks", "references/repository-settings.md",
             "do not make a post-transfer content commit", "finalize questions",
+            "own handle or a permitted organization", "personal or organizational source",
+            "verified source admin/push access", "does not need to be moved into the personal handle first",
         ),
         "skills/github-skills-orchestrate/references/interview-protocol.md": (
             "design-tree rounds", "number questions", "every question", "recommendation",
             '"yes" accepts', "facts are looked up, not asked", "full outline interview",
             "short bootstrap interview", "destination path", "review and approval",
             "local-first", "repository creation/push authorization",
+            "own handle or a permitted organization", "build-owner preflight",
         ),
         "skills/github-skills-bootstrap/references/repository-setup.md": (
             "local-first", "remote-first", "local-only for now", "publish never creates",
-            "gh repo create login/name visibility", "explicit visibility approval",
+            "gh repo create owner/name visibility", "explicit visibility approval",
             "before any push", "enabled=false", "is_template=true", "do not push",
             "same recorded repository id", "never force-push", "all workflows",
             "empty list is not proof of success", "leave actions disabled", "disabled_manually",
             "default branch",
+            "own handle or a permitted organization", "explicitly selected",
+            "gh api users/owner --jq .type", "case-insensitively",
+            "viewercancreaterepositories=true", "false or unknown",
+            "permissions.admin", "permissions.push",
+            "creation permission is not required merely to update an existing repository",
+            "after creation", "never silently substitute the personal account",
+            "stop for github and skills", "personal user owner must match the authenticated login",
         ),
         "skills/github-skills-bootstrap/references/check-policy.md": (
             "ungraded", "user-approved", "do not invent custom grading scripts",
@@ -727,6 +741,15 @@ def check_lifecycle_policy() -> None:
             "copilot autofix", "private",
         ),
     }
+    for relative in (
+        "README.md",
+        ".github/copilot-instructions.md",
+        "instructions/github-skills-exercises.instructions.md",
+        str(CONTRACT),
+        "skills/github-skills-outline/references/exercise-outline-template.md",
+        "skills/github-skills-outline/references/outline-quality-rubric.md",
+    ):
+        requirements[relative] = ("own handle or a permitted organization",)
     for relative, phrases in requirements.items():
         content = required_text(relative, "policy")
         text = re.sub(r"\s+", " ", content.replace("`", "").replace("*", "")).lower()
@@ -739,7 +762,10 @@ def check_lifecycle_policy() -> None:
         str(AGENT_DIRECTORY / "github-skills-orchestrator.agent.md"),
     ):
         text = required_text(relative, "policy").lower()
-        for phrase in ("never auto-publish", "personal-handle hard stop", "default keep", "destination"):
+        for phrase in (
+            "never auto-publish", "build-owner preflight", "own handle",
+            "permitted organization", "default keep", "destination",
+        ):
             if phrase not in text:
                 fail("policy", f"{relative}: missing coordinator gate {phrase!r}")
 
@@ -747,7 +773,7 @@ def check_lifecycle_policy() -> None:
     severity_rows = (
         ("unapproved custom check", "Blocking findings"),
         ("Mixed or unpinned toolkit", "Blocking findings"),
-        ("own handle before publish", "Blocking findings"),
+        ("Unapproved or prohibited build owner", "Blocking findings"),
         ("template_owner", "Blocking findings"),
         ("More than 5 steps", "Important findings"),
         ("First step is not easy", "Important findings"),
@@ -757,6 +783,23 @@ def check_lifecycle_policy() -> None:
     for finding, severity in severity_rows:
         if not any(finding in line and f"| {severity} |" in line for line in review.splitlines()):
             fail("policy", f"review severity for {finding!r} must be {severity}")
+    if "organizational ownership alone is not a finding" not in review:
+        fail("policy", "review must accept permitted organizational ownership")
+
+    for path in [
+        *ROOT.glob("skills/**/*.md"), *ROOT.glob("com.github.copilot/agents/*.agent.md"),
+        ROOT / ".github/copilot-instructions.md", ROOT / "instructions/github-skills-exercises.instructions.md",
+        ROOT / "README.md", ROOT / "evals/evals.json",
+    ]:
+        text = re.sub(r"\s+", " ", required_text(path.relative_to(ROOT), "policy")).lower()
+        for obsolete in (
+            "personal-handle-only", "personal-handle hard stop", "personal-handle start rule",
+            "refuses a non-personal owner", "non-personal pre-publish ownership",
+            "bootstrap only builds in", "exercise not in the authenticated user's own handle",
+            "source whose owner equals the authenticated personal login",
+        ):
+            if obsolete in text:
+                fail("policy", f"{path.relative_to(ROOT)}: obsolete personal-only ownership clause {obsolete!r}")
 
     policy = required_text("skills/github-skills-bootstrap/references/check-policy.md", "policy")
     actions = set(re.findall(r"^\| `([^`]+)` \|", policy, flags=re.MULTILINE))
@@ -1031,10 +1074,12 @@ def check_policy_evals() -> None:
     except (OSError, ValueError, KeyError, TypeError) as error:
         fail("evals", f"cannot read eval cases: {error}")
         return
-    required = {"personal-owner-refusal", "unsupported-check", "skills-private-transfer",
+    required = {"protected-owner-refusal", "unsupported-check", "skills-private-transfer",
                 "personal-publish", "live-test-cleanup", "legacy-skills-finalize", "custom-org-transfer",
                 "bootstrap-local-first", "bootstrap-remote-first", "publish-local-only",
-                "public-in-place", "skills-public-refusal"}
+                "public-in-place", "skills-public-refusal", "bootstrap-organization",
+                "organization-permission-refusal", "other-user-owner-refusal",
+                "organization-skills-transfer", "bootstrap-existing-organization", "organization-review"}
     if not isinstance(evals, list) or any(not isinstance(case, dict) for case in evals):
         fail("evals", "evals must be a list of objects")
         return

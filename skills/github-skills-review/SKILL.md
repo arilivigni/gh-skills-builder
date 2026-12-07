@@ -36,6 +36,8 @@ the exercise is not independent review.
 7. Check tests or validation docs. Identify local-only versus remote-backed state. For a pushed source,
    verify its URL/ID, reviewed commit, visibility, template flag and disabled workflows read-only against
    the [bootstrap setup](../github-skills-bootstrap/references/repository-setup.md) handoff.
+   A verified build owner may be the authenticated user's own handle or a permitted organization;
+   organizational ownership alone is not a finding. Recheck the applicable permission evidence.
    For local-only content, review files but mark remote setup and remote checks as pending/unverified;
    resume bootstrap's authorized creation/push before publish. Review never creates the source repository.
 8. Apply the bundled [review checklist](references/review-checklist.md),
@@ -229,7 +231,7 @@ way. Rank other findings by their effect on learning, reliability, safety, acces
 | --- | --- |
 | An unapproved custom check, including disguised inline/local grading | Blocking findings |
 | Mixed or unpinned toolkit references, or a pinned tag that does not resolve | Blocking findings |
-| Exercise not in the authenticated user's own handle before publish | Blocking findings |
+| Unapproved or prohibited build owner, or failed required ownership/permission checks before publish | Blocking findings |
 | More than 5 steps or more than one issue | Important findings |
 | First step is not easy; tone/format violations; missing repository settings | Important findings |
 | Lint, spelling or formatter findings | Advisory findings |

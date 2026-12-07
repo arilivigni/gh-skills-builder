@@ -17,8 +17,11 @@ This repository contains a GitHub Copilot plugin for creating GitHub Skills exer
 - Keep default review report-only until the user approves a separate fix round. Opt-in live tests may
   mutate only a consented private personal copy with per-step approvals and manifest-based cleanup
   (default keep). This is a behavioral rule, not restricted tool access or independent review.
-- Keep bootstrap personal-handle-only, check grading against the bundled allowlist, and stop official
-  publication at a private transfer to `skills`; never create there or make the transferred repository public.
+- Bootstrap supports the user's own handle or a permitted organization, with explicit target approval
+  and verified permissions. Keep initial creation out of `github` and `skills`. Bootstrap owns repository
+  creation/initial push; publish only transfers an existing repository or makes it public in place.
+  Check grading against the bundled allowlist, and stop official publication at a private transfer to
+  `skills`; never create there or make the transferred repository public.
 - Prefer learner-centered language: objectives, scenario, practice loop, validation, feedback, and completion criteria.
 - Preserve the GitHub Skills conventions of issue-driven steps, workflow-backed validation, clear learner feedback, and safe repository automation.
 - Avoid destructive workflow guidance. Any generated workflow should use least-privilege permissions and explain what it changes.

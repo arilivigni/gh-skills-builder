@@ -13,21 +13,23 @@ Later source-only preparation commits are permitted when explicitly authorized.
 ## Publication workflow
 
 1. **Ask destination FIRST**, before preparing a transfer or visibility change:
-   - **A (recommended default): Transfer my personal repository to the GitHub `skills` organization**
+   - **A (recommended default): Transfer my existing repository to the GitHub `skills` organization**
      as PRIVATE, with its name unchanged.
    - **B: Transfer to another destination organization.** Existing org-to-org transfers remain supported.
    - **C: Legacy: already a private repository in `skills`**, finalize questions only.
    - **D: Make the existing private repository public where it currently resides**, without transfer.
      This may be a personal account or another organization, but never `skills`.
    Offer A by default unless the user already chose a destination. Ask "Shall I prepare a private
-   transfer of `LOGIN/REPO` to `skills/REPO` (recommended), or would you like another destination
+   transfer of `OWNER/REPO` to `skills/REPO` (recommended), or would you like another destination
    organization or to make the existing repository public where it is?" Look up the actual source first.
    Keeping it private without transfer is also valid: provide readiness notes without mutation.
    The GitHub Skills organization is `skills`, not the repository-style string `github/skills`. The recommendation is
    neither permission to transfer nor permission to make anything public.
 2. Confirm the approved outline, existing repository identity, pushed commit and review sign-off.
-   Bootstrap must have started in the authenticated user's own handle, not the eventual destination. Existing published repositories
-   may use B or D without running bootstrap in an organization.
+   A bootstrap source may be in the authenticated user's own handle or a permitted organization.
+   Verify the approved source owner and current admin/push permission; do not require personal ownership
+   for an authorized organizational source. Existing published repositories do not need a new bootstrap
+   merely to transfer or change visibility.
 3. Confirm learner-flow evidence, workflow safety, images, links, badges and remaining risks.
 4. Prepare release/contribution copy and the [settings handoff](references/repository-settings.md).
    Preparing notes is not authorization to push, transfer or change visibility.
@@ -37,7 +39,7 @@ Later source-only preparation commits are permitted when explicitly authorized.
 > [!IMPORTANT]
 > Never publish or transfer without explicit authorization that names the target owner and repository.
 > Never create anything new in `skills` and never start in `github/skills`. The `skills` destination is
-> a private transfer of an existing personal repository, not a new-repository command.
+> a private transfer of an existing personal or organizational source, not a new-repository command.
 
 Use the approved name from `.github/exercise-outline.md` as a proposal, not authorization. Resolve
 `gh api user --jq .login` and the actual repository owner/ID, admin permissions, visibility and template
@@ -45,8 +47,10 @@ state. Require explicit permission for source preparation as well as transfer. S
 
 ### Path A: contribute to skills by PRIVATE transfer
 
-1. Require an existing, pushed source whose owner equals the authenticated personal login. Local-only
-   content returns to bootstrap; do not create or initially push it here. Keep the name unchanged.
+1. Require an existing, pushed personal or organizational source with explicit source-owner authorization
+   and verified source admin/push access. An organizational source does not need to be moved into the
+   personal handle first. Local-only content returns to bootstrap; do not create or initially push it
+   here. Keep the name unchanged. If already in `skills`, use C, not a transfer to the same owner.
 2. **Before transfer preparation**, check source admin access, no name collision
    in `skills`, and permission to create repositories in `skills`:
 
@@ -67,7 +71,7 @@ state. Require explicit permission for source preparation as well as transfer. S
    branches. Keep rulesets, teams, Dependabot/Copilot Autofix and DRI admin for the maintainer handoff.
 5. **Before transfer**, rewrite README `template_owner=skills`, retain `template_name` and
    `name=skills-<repository>`, and set badge `visibility=private`. Fix absolute links that would break and
-   finalize the license/footer. Commit and push all approved preparation while still in the personal
+   finalize the license/footer. Commit and push all approved preparation while still in the existing
    source. Do not require a post-transfer content commit. If transfer is abandoned, report the temporarily
    mismatched badge and obtain approval before restoring it.
 6. Enumerate **all workflows**, disable each by ID, and only then re-enable repository Actions. Verify
@@ -87,9 +91,10 @@ state. Require explicit permission for source preparation as well as transfer. S
 ### Path B: transfer to another organization
 
 Ask for the alternative organization login and resolve it before preparing changes. Transfer the existing
-personal or organizational source, not a new copy. This does not relax bootstrap's personal-handle rule.
-If the destination is `skills`, use A or C instead; an organizational source cannot bypass A's personal
-source requirement. Confirm the intended visibility; preserve it unless a separate change is authorized.
+personal or organizational source, not a new copy.
+If the destination is `skills`, use A or C instead. If it is already the source owner, do not transfer;
+offer public-in-place release or private retention instead.
+Confirm the intended visibility; preserve it unless a separate change is authorized.
 The private-only rule for `skills` is not silently imposed on other organizations.
 
 Transfer and in-place public release are **mutually exclusive choices**, not consecutive default steps.
@@ -107,7 +112,8 @@ gh api -X POST repos/SOURCE_OWNER/REPO/transfer -f new_owner=DEST_ORG
 `SOURCE_OWNER` is normally the authenticated personal login; an existing organizational source is also
 supported. Do not silently substitute the recommended `skills` destination for the chosen organization.
 Await the same-ID destination confirmation and perform the post-transfer checks. Keep the approved
-visibility. Do not route an already-published organizational source through bootstrap to make fixes.
+visibility. Do not route an existing source through repository creation again; content fixes still
+follow the approved bootstrap/review loop.
 
 ### Path C: legacy private skills repository
 

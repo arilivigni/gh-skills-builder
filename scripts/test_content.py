@@ -24,7 +24,7 @@ class ContentPolicyTests(unittest.TestCase):
         temporary = tempfile.TemporaryDirectory()
         self.addCleanup(temporary.cleanup)
         self.root = Path(temporary.name)
-        for directory in ("skills", "com.github.copilot", "instructions", "evals"):
+        for directory in (".github", "skills", "com.github.copilot", "instructions", "evals"):
             shutil.copytree(REPO / directory, self.root / directory)
         for filename in ("plugin.json", "README.md"):
             shutil.copyfile(REPO / filename, self.root / filename)
@@ -54,9 +54,14 @@ class ContentPolicyTests(unittest.TestCase):
         for stage, clause in (
             ("bootstrap", "**No override flag.**"),
             ("bootstrap", "`gh api user --jq .login`"),
+            ("bootstrap", "own handle or a permitted organization"),
+            ("bootstrap", "Hard stop for `github` and `skills`"),
+            ("bootstrap", "verify organization creation permission for a new target"),
+            ("bootstrap", "admin and push permission for an existing"),
             ("outline", "at most 5 steps"),
             ("outline", "a single issue"),
             ("publish", "-f new_owner=skills"),
+            ("publish", "verified source admin/push access"),
             ("publish", "template_owner=skills"),
             ("publish", "**STOP at private**"),
             ("publish", "### Path B: transfer to another organization"),
@@ -100,8 +105,8 @@ class ContentPolicyTests(unittest.TestCase):
         for option in ("--push", "--template skills/exercise-template", "--add-readme"):
             with self.subTest(option=option):
                 path.write_text(original.replace(
-                    'gh repo create LOGIN/NAME VISIBILITY --description "Exercise: TITLE"',
-                    f'gh repo create LOGIN/NAME VISIBILITY {option} --description "Exercise: TITLE"',
+                    'gh repo create OWNER/NAME VISIBILITY --description "Exercise: TITLE"',
+                    f'gh repo create OWNER/NAME VISIBILITY {option} --description "Exercise: TITLE"',
                 ))
                 validator.failures.clear()
                 validator.check_lifecycle_policy()
@@ -113,6 +118,47 @@ class ContentPolicyTests(unittest.TestCase):
                 validator.failures.clear()
                 validator.check_lifecycle_policy()
                 self.assert_failure("[policy]")
+
+    def test_organization_preflight_cannot_drop_permission_checks(self):
+        path = self.root / "skills/github-skills-bootstrap/references/repository-setup.md"
+        original = path.read_text()
+        for clause in (
+            "gh api users/OWNER --jq .type", "viewerCanCreateRepositories=true",
+            "false or unknown", "permissions.admin", "permissions.push",
+            "creation permission is not required merely to update an existing repository",
+            "**After creation:**", "never silently substitute the personal account",
+        ):
+            with self.subTest(clause=clause):
+                self.assertIn(clause, original)
+                path.write_text(original.replace(clause, "removed"))
+                validator.failures.clear()
+                validator.check_lifecycle_policy()
+                self.assert_failure("[policy]")
+        path.write_text(original)
+
+    def test_personal_only_policy_cannot_return_in_shared_guidance(self):
+        for relative, clause in (
+            ("skills/github-skills-bootstrap/SKILL.md", "Keep bootstrap personal-handle-only."),
+            ("skills/github-skills-bootstrap/references/repository-setup.md", "Apply the personal-handle hard stop."),
+            ("skills/github-skills-publish/SKILL.md", "Require a source whose owner equals the authenticated personal login."),
+            ("skills/github-skills-review/SKILL.md", "Non-personal pre-publish ownership is blocking."),
+            ("com.github.copilot/agents/github-skills-orchestrator.agent.md", "Keep the personal-handle start rule."),
+            (".github/copilot-instructions.md", "Keep bootstrap personal-handle-only."),
+            ("evals/evals.json", "Bootstrap refuses a non-personal owner."),
+        ):
+            with self.subTest(relative=relative):
+                path = self.root / relative
+                original = path.read_text()
+                if path.suffix == ".json":
+                    data = json.loads(original)
+                    data["evals"][0]["expectations"].append(clause)
+                    path.write_text(json.dumps(data))
+                else:
+                    path.write_text(original + "\n" + clause + "\n")
+                validator.failures.clear()
+                validator.check_lifecycle_policy()
+                self.assert_failure("obsolete personal-only ownership")
+                path.write_text(original)
 
     def test_local_only_publish_returns_to_bootstrap(self):
         self.mutate(

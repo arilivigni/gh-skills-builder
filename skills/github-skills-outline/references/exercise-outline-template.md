@@ -14,14 +14,14 @@ not the rendered learner step: bootstrap applies the canonical Theory/Activity h
 # Logistics
 
 - **Exercise Title:** (replace-me: approved title)
-- **Repository URL:** (replace-me: authenticated personal handle and approved name)
+- **Repository URL:** (replace-me: selected build owner and approved name)
 - **Experience Level:** (replace-me: Beginner, Intermediate, or Advanced)
 - **Recommended Grouping:** (replace-me: relevant Skills grouping)
 - **Duration:** (replace-me: estimate within 30-60 minutes)
 - **Issue count:** 1
 - **Deadline or release context:** (replace-me: context or None)
 - **Destination:** (replace-me: private transfer to skills / transfer to another organization / public in place / keep private / legacy private skills)
-- **Build owner:** (replace-me: authenticated gh login; never the eventual organization)
+- **Build owner:** (replace-me: authenticated user's own handle or a permitted organization; never github or skills)
 - **Bootstrap setup:** (replace-me: local-first then create/push / empty remote first / local-only for now)
 - **Initial visibility:** (replace-me: private recommended; explicit creation approval required)
 

@@ -1,13 +1,42 @@
 # Bootstrap repository setup
 
 Bootstrap creates the authoring repository and performs the initial push. Publish never creates a
-repository or uploads a local-only exercise. This procedure retains the personal-handle hard stop:
-the build target must be the authenticated user's own account, never an organization or another user.
+repository or uploads a local-only exercise. The build target is the authenticated user's own handle or
+a permitted organization explicitly selected by the user, never `github`, `skills` or another user.
+
+## Owner and permission checks
+
+Before writing files, resolve `gh api user --jq .login` and `gh api users/OWNER --jq .type`.
+Confirm the exact `OWNER/NAME` separately from the eventual publish destination. Compare owner logins
+case-insensitively. A personal `User` owner must match the authenticated login; an `Organization` owner
+must be explicitly selected. Stop for `github` and `skills` regardless of account type or admin access.
+Unknown account types or failed lookups block setup; never silently substitute the personal account.
+
+- **New organization target:** check creation permission read-only:
+
+  ```bash
+  gh api graphql -f owner=OWNER -f query='query($owner: String!) { organization(login: $owner) { viewerCanCreateRepositories } }'
+  ```
+
+  Require `viewerCanCreateRepositories=true` and verify that organization/enterprise policy permits the
+  approved visibility. Membership or an admin role alone is not proof of permission to create this target.
+  If permission is false or unknown, stop and identify the needed owner/admin action. Do not probe by
+  creating a repository, switch accounts, or bypass a restriction.
+- **Existing target:** verify the actual owner, immutable ID and `permissions.admin` and `permissions.push`
+  from `gh api repos/OWNER/NAME`. Both must be true for settings protection and the authorized push.
+  Organization-wide creation permission is not required merely to update an existing repository.
+  Preserve its visibility and content; reuse requires explicit approval.
+- **After creation:** verify the returned owner/type and permissions on the actual repository, including
+  admin and push access, before changing settings or pushing. If organization defaults do not grant the
+  necessary access, report incomplete setup and request an owner/admin handoff; do not delete or recreate it.
+
+These are permission checks, not authorization for mutations. Recheck before remote operations.
+The same owner checks apply to local-only authoring; a confirmed owner never authorizes a remote write.
 
 ## Select the setup mode
 
 After outline approval, look up the authenticated login, workspace Git root, remotes and target state.
-Confirm the exact `LOGIN/NAME`, the exercise directory and these decisions:
+Confirm the exact `OWNER/NAME`, the exercise directory and these decisions:
 
 - **Local-first:** create the files locally, validate them, then create the GitHub repository and push
   during bootstrap. Local-first does not mean waiting until publish to create the remote.
@@ -22,7 +51,7 @@ Confirm creation and push separately from design approval; neither authorizes tr
 
 ## Create or reuse the target
 
-1. Recheck the personal owner before any write. For an existing target, require permission to administer
+1. Recheck the selected owner before any write. For an existing target, require permission to administer
    Actions/settings and push. Record its immutable ID, URL, visibility and workflow/Actions state.
    Never assume an arbitrary remote or enclosing Git repository is the approved exercise.
 2. For a new target, check name availability and creation permissions. An inaccessible or ambiguous target
@@ -32,7 +61,7 @@ Confirm creation and push separately from design approval; neither authorizes tr
 
    ```bash
    # VISIBILITY is --private (recommended) or --public, exactly as approved.
-   gh repo create LOGIN/NAME VISIBILITY --description "Exercise: TITLE"
+   gh repo create OWNER/NAME VISIBILITY --description "Exercise: TITLE"
    ```
 
    Do not use `--push`, `--template`, or auto-initialization options. Resolve and record the actual
@@ -41,8 +70,8 @@ Confirm creation and push separately from design approval; neither authorizes tr
 4. **Before any push**, disable repository Actions and verify `enabled=false`:
 
    ```bash
-   gh api -X PUT repos/LOGIN/NAME/actions/permissions -F enabled=false
-   gh api -X PATCH repos/LOGIN/NAME -F is_template=true
+   gh api -X PUT repos/OWNER/NAME/actions/permissions -F enabled=false
+   gh api -X PATCH repos/OWNER/NAME -F is_template=true
    ```
 
    Verify the template flag too. If either operation fails or cannot be verified, do not push.

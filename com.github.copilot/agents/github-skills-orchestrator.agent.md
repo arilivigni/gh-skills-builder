@@ -40,7 +40,9 @@ For a phase-specific request, load its skill while preserving the applicable pre
 - **Gate 1 — outline approved.** The user approves the outline, including the exercise title and repository
   name, destination intent and check decisions, after the bundled interview and outline requirements pass.
 - **Gate 2 — build satisfactory.** Report the build round using the bootstrap skill, then wait for the user
-  to say it is satisfactory. Bootstrap's personal-handle hard stop has no override.
+  to say it is satisfactory. Apply bootstrap's build-owner preflight: the authenticated user's own handle
+  or a permitted organization, never `github`, `skills` or another user's account. Permission failures
+  cannot be overridden.
   Bootstrap owns repository creation and the initial push, with separate authorization; local-first
   authoring is supported. Report a local-only round's deferred remote setup explicitly.
 - **Gate 3 — review signed off.** Report findings and proposed fixes, then wait. Advance only when no blocking

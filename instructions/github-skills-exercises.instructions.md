@@ -20,9 +20,11 @@ Use these instructions when working in a repository that implements a self-paced
 
 ## Lifecycle boundaries
 
-- Bootstrap checks `gh api user --jq .login` and the selected repository owner before writing. Only the
-  authenticated user's own handle is allowed; any other owner, including `github` and `skills`, is a hard
-  stop with no override. For remote-less content, confirm a matching personal target before writing.
+- Bootstrap checks `gh api user --jq .login` and the selected repository owner before writing. Allow the
+  authenticated user's own handle or a permitted organization with explicit target approval. Verify
+  organization creation permission for new targets and admin/push permission for existing ones; stop on
+  false/unknown permissions. Refuse `github`, `skills` and another user's account. For remote-less content,
+  confirm the exact personal or organization target before writing.
 - Bootstrap owns repository creation and the initial push, with explicit target, visibility and push
   authorization. Local-first authoring may be followed by remote creation/push in bootstrap; an explicit
   local-only request defers that setup, not its ownership to publish. Disable Actions before pushing.
@@ -31,7 +33,7 @@ Use these instructions when working in a repository that implements a self-paced
 - Publish never creates a repository or performs the initial push. Ask destination first: private transfer
   to `skills`, transfer to another organization, private-to-public release where the existing repository
   resides, or legacy already-private `skills` finalization. Never create in `skills` or start in `github/skills`.
-- Recommend private transfer of the personal repository to the GitHub `skills` organization by default;
+- Recommend private transfer of the existing repository to the GitHub `skills` organization by default;
   offer another destination organization or public release in place. Keeping it private without transfer
   is also valid. Never treat the default recommendation as authorization.
 - Public release needs explicit approval of the private-to-public change and exposure review of content,
@@ -180,7 +182,9 @@ Before considering an exercise ready, verify:
   with the `&copy;` footer.
 - A final learner-role sanity pass identifies unstated assumptions and places a learner might give up.
 
-Severity: **BLOCKING** for unapproved custom checks, mixed/unpinned toolkit refs, a non-personal owner
-before publish or a wrong Copy Exercise owner. **IMPORTANT** for more than 5 steps/one issue, a difficult
+Severity: **BLOCKING** for unapproved custom checks, mixed/unpinned toolkit refs, an unapproved/prohibited
+build owner or failed permission checks before publish, or a wrong Copy Exercise owner. A permitted
+organization is not a blocking finding merely because it differs from the authenticated login.
+**IMPORTANT** for more than 5 steps/one issue, a difficult
 first step, tone/format violations or missing settings. **ADVISORY** for lint/spell results and duration
 outside 30-60 minutes. Approved exceptions remain disclosed, not silently waived.

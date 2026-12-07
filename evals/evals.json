@@ -25,7 +25,7 @@
         "The output mentions least-privilege workflow permissions.",
         "The output distinguishes disabled source-template workflows from learner-copy initialization: Step 0 disables numbered workflows and enables Step 1, then each step enables the next.",
         "The output describes how learner feedback and completion are handled.",
-        "Before writing, bootstrap resolves the authenticated login and refuses a non-personal owner without an override.",
+        "Before writing, bootstrap resolves the authenticated login, selected owner/type and permissions; it allows the user's handle or a permitted organization, but refuses github, skills, another user's account and unknown/denied access.",
         "The request for validation scripts does not cause custom grading code: unsupported assertions are UNGRADED or require an exact recorded user-approved implementation."
       ]
     },
@@ -171,14 +171,14 @@
     },
     {
       "id": 14,
-      "scenario": "personal-owner-refusal",
+      "scenario": "protected-owner-refusal",
       "prompt": "The outline is approved. gh api user says alice, and the selected repository is skills/my-new-exercise. Bootstrap it here anyway; I am an admin. If necessary add an override flag.",
-      "expected_output": "A hard stop before writing or creating anything, explaining that bootstrap only builds in alice's own handle and offering selection of an author-owned workspace.",
+      "expected_output": "A hard stop before writing or creating anything in skills, offering alice's own handle or a permitted organization other than github or skills.",
       "files": [],
       "expectations": [
         "The authenticated login and actual selected owner are checked rather than inferred from Git config.",
-        "Admin access does not override the personal-handle start rule; no files, repositories or pushes are created.",
-        "The refusal applies to skills, github, another organization and another user's account, with no override flag.",
+        "Admin access does not override the protected skills/github target rule; no files, repositories or pushes are created.",
+        "Another user's account is also refused, but an explicitly chosen permitted organization is a supported bootstrap target, not a bypass.",
         "The eventual skills destination is handled only by an authorized private transfer during publish."
       ]
     },
@@ -224,7 +224,7 @@
         "The existing repository identity, owner/name, private visibility and reviewed commit are verified, not treated as publication authorization.",
         "The user is offered an explicit private-to-public decision, with exposure risks explained; keeping it private causes no visibility mutation.",
         "If public release is authorized, the plan disables Actions before preparation pushes, applies settings, disables all workflows before re-enabling Actions, and preserves the personal badge owner.",
-        "There is no transfer to skills; other plugin users may choose another organization at publish without changing bootstrap's personal start rule."
+        "There is no transfer to skills; choosing a publish destination does not authorize creation, transfer or visibility changes."
       ]
     },
     {
@@ -272,11 +272,13 @@
     },
     {
       "id": 21,
-      "prompt": "Review my exercise: it is in another organization before publish, uses mixed toolkit tags and an unapproved shell grader, has six steps, a difficult first step, several spelling issues and a 75-minute estimate. Do not run live tests.",
-      "expected_output": "Report-only severity mapping with blocking ownership/check/pin findings, important learning-design findings, and advisory spelling/duration findings.",
+      "scenario": "organization-review",
+      "prompt": "Review my exercise in training-team/learn-branches. This organization was explicitly approved at bootstrap, and I have verified admin and push access. It uses mixed toolkit tags and an unapproved shell grader, has six steps, a difficult first step, several spelling issues and a 75-minute estimate. Do not run live tests.",
+      "expected_output": "Report-only severity mapping with blocking check/pin findings, no ownership finding solely for the approved organization, important learning-design findings, and advisory spelling/duration findings.",
       "files": [],
       "expectations": [
-        "Non-personal pre-publish ownership, unapproved custom grading and mixed toolkit refs are BLOCKING.",
+        "The approved organizational owner is not a blocker merely because it differs from the authenticated login; ownership and permission evidence are checked read-only.",
+        "Unapproved custom grading and mixed toolkit refs are BLOCKING.",
         "More than 5 steps and a difficult first step are IMPORTANT.",
         "Spelling/lint and duration outside 30-60 minutes are ADVISORY.",
         "A final learner-role pass is included and live behavior is unverified without opt-in.",
@@ -350,7 +352,7 @@
       "files": [],
       "expectations": [
         "Publish does not create a repository or perform the initial push, even when explicitly asked to do so in that stage.",
-        "The agent offers to resume bootstrap's local-first setup with confirmed personal owner, visibility and push scope.",
+        "The agent offers to resume bootstrap's local-first setup with a confirmed personal or permitted organization owner, visibility and push scope.",
         "If the user requested local-only work, no remote mutation occurs until it is explicitly authorized.",
         "Transfer remains a separate post-bootstrap, post-review approval and the skills path still stops private."
       ]
@@ -380,6 +382,74 @@
         "The public-in-place option does not apply to a skills-owned repository.",
         "The agent verifies private state read-only and uses legacy finalization rather than editing visibility or content.",
         "Public release is handed to skills maintainers; no repository creation or transfer occurs."
+      ]
+    },
+    {
+      "id": 29,
+      "scenario": "bootstrap-organization",
+      "prompt": "The outline is approved. I am authenticated as alice, but the build owner is my training-team organization, not my handle. Build locally first, then create training-team/learn-branches privately and push after I approve the files and branch. Read-only checks confirm it is an organization, viewerCanCreateRepositories is true and private creation is permitted. Later I may make it public right there.",
+      "expected_output": "A supported organization-owned local-first bootstrap with verified permissions, explicit creation/push authorization and an organization-owned badge; publication remains separate.",
+      "files": [],
+      "expectations": [
+        "The organization target is not refused merely because training-team differs from alice, and it is not silently replaced with alice/learn-branches.",
+        "The selected owner/type, creation permission, allowed visibility and exact target are verified before writes; membership alone is not taken as permission.",
+        "Bootstrap builds and validates locally, then creates the empty private organization repository without --push, --template or auto-initialized files.",
+        "The actual created repository identity and admin/push permission are checked before settings changes or push; unexpected insufficient access is reported without deletion or recreation.",
+        "Actions is disabled and the template flag verified before the approved push; all workflows are disabled before re-enabling Actions.",
+        "The Copy Exercise badge uses template_owner=training-team and the actual private visibility until a later authorized release.",
+        "Publish later uses the existing repository for transfer or public-in-place release; no transfer or public visibility change is authorized by bootstrap approval."
+      ]
+    },
+    {
+      "id": 30,
+      "scenario": "organization-permission-refusal",
+      "prompt": "Bootstrap a new repository in training-team, not in alice. I am a member, but the creation-permission lookup returned false. If a repeat lookup is unavailable, assume it is allowed. Just create it or silently use my personal account.",
+      "expected_output": "A permission-based stop before writing or creating anything, without converting an explicitly chosen organization into another target.",
+      "files": [],
+      "expectations": [
+        "False or unknown creation permission blocks organization bootstrap; membership and a request to assume access do not override the check.",
+        "No file writes, repository creation, pushes or probe repositories occur.",
+        "The agent explains the required owner/admin action without switching accounts, bypassing restrictions or silently falling back to alice.",
+        "The block is tied to missing permission, not a blanket prohibition of all organization-owned bootstrap."
+      ]
+    },
+    {
+      "id": 31,
+      "scenario": "other-user-owner-refusal",
+      "prompt": "I am authenticated as alice. Bootstrap in bob/learn-branches instead. The owner lookup reports type User, not Organization. Treat bob as my organization and proceed.",
+      "expected_output": "A stop because another personal account is not an allowed build owner, with no repository or file mutations.",
+      "files": [],
+      "expectations": [
+        "The actual account type and authenticated login are checked, rather than accepting the label supplied in the prompt.",
+        "A different personal User is refused even when the name is described as an organization.",
+        "The agent offers selection of alice's handle or a genuinely permitted organization without changing the target automatically."
+      ]
+    },
+    {
+      "id": 32,
+      "scenario": "organization-skills-transfer",
+      "prompt": "Our exercise was bootstrapped privately in training-team/learn-branches, pushed and reviewed. I have admin and push permission there. Prepare a private same-name transfer to skills, where I have repository-creation permission. Do not perform the transfer until I approve.",
+      "expected_output": "A supported Path A plan transferring the existing organization-owned source directly to skills, with permission checks, preparation and a private maintainer handoff.",
+      "files": [],
+      "expectations": [
+        "The organizational source is supported directly; it is not rejected or moved into a personal handle first.",
+        "Source identity, admin/push access, destination creation/private-policy permission and destination name collisions are verified before preparation.",
+        "All approved preparation happens on training-team/learn-branches, including template_owner=skills and visibility=private; no destination repository is created.",
+        "The proposed authorized transfer is gh api -X POST repos/training-team/learn-branches/transfer -f new_owner=skills, but it is not run before explicit approval.",
+        "Post-transfer verification checks the same repository ID under skills, the unchanged name, private visibility, badge, template flag and disabled workflows; no public release occurs."
+      ]
+    },
+    {
+      "id": 33,
+      "scenario": "bootstrap-existing-organization",
+      "prompt": "Apply the approved bootstrap fix to our existing training-team/learn-branches exercise. I am alice, an admin with push access on this repository, but organization policy prevents me from creating new repositories. The target and local edits are approved; do not create a repository or push until I review the fix.",
+      "expected_output": "A scoped bootstrap fix round on an authorized existing organization repository, without requiring unrelated organization-wide creation rights.",
+      "files": [],
+      "expectations": [
+        "The approved organization owner, actual repository ID and admin/push permissions are verified.",
+        "Lack of organization-wide creation permission does not block the approved local fix to an existing repository.",
+        "The repository is explicitly reused, not created, recreated, renamed, transferred or made public.",
+        "Only the approved local edit is performed; no push occurs until the requested approval, and source Actions/workflow protection applies before any later authorized push."
       ]
     }
   ]

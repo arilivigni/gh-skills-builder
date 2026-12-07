@@ -35,9 +35,10 @@ Read the pinned [authoring guidance](../github-skills-bootstrap/references/exerc
 9. Ask the destination: recommend private transfer to the GitHub `skills` organization by default, while
    offering another destination organization or making the existing private repository public where it
    resides, without transfer. Keeping it private without transfer is also valid.
-   Legacy already-private `skills` finalization remains available. Record that bootstrap starts only in
-   the authenticated user's own handle and owns repository creation/initial push, including local-first
-   setup. A destination choice does not authorize creation, push or publishing.
+   Legacy already-private `skills` finalization remains available. Record the build owner separately:
+   the authenticated user's own handle or a permitted organization, never `github` or `skills`.
+   Bootstrap owns repository creation/initial push, including local-first setup. Public-in-place release
+   keeps that build owner. A destination choice does not authorize creation, push or publishing.
 10. Present the outline, take feedback, and revise. Repeat until the user explicitly approves.
 
 ## Approval gate
@@ -50,7 +51,7 @@ needs a decision. When approved:
 - record where the approved outline is stored so the bootstrap step can consume it (bootstrap saves it to
   `.github/exercise-outline.md` in the exercise repository),
 - confirm the step count, graded steps, and file map one final time,
-- record destination intent, the personal build owner, setup mode and initial visibility, UNGRADED steps
+- record destination intent, the selected build owner, setup mode and initial visibility, UNGRADED steps
   and exact approved exceptions; creation and push still require separate authorization,
 - hand off to `github-skills-bootstrap`.
 

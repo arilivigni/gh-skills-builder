@@ -17,7 +17,8 @@ Before requesting approval, check each dimension:
 - Transition: the chosen event actually results from the activity as written.
 - Grading: specific and testable, or explicitly `None` (UNGRADED).
 
-Plugin additions: enforce at most 5 steps, a single issue, a 30-60 minute target, a personal build owner,
+Plugin additions: enforce at most 5 steps, a single issue, a 30-60 minute target, a verified build owner
+(the authenticated user's own handle or a permitted organization, never `github` or `skills`),
 a destination decision, and the [check policy](../../github-skills-bootstrap/references/check-policy.md).
 Do not silently expand the allowlist to satisfy an ambitious objective. Record and seek approval for a
 specific exception, or leave the step ungraded.

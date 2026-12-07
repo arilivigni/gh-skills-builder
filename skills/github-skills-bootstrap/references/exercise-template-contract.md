@@ -6,20 +6,22 @@ and [`skills/exercise-toolkit`](https://github.com/skills/exercise-toolkit), ref
 [`skills/create-applications-with-the-copilot-CLI`](https://github.com/skills/create-applications-with-the-copilot-CLI).
 Treat it as the default shape for a new exercise. Every place it differs from `exercise-template` is deliberate
 and listed under [Deliberate divergences from exercise-template](#deliberate-divergences-from-exercise-template).
-Existing conventions cannot override the personal-handle start rule or the
+Existing conventions cannot override the build-owner preflight or the
 [check policy](check-policy.md). Read the pinned [authoring guidance](exercise-authoring.md) for content,
 tone, hard limits and transition choices; no upstream guidance is fetched at runtime.
 
 ## Lifecycle invariants
 
 - Bootstrap verifies `gh api user --jq .login` and the selected repository owner before writing.
-  Only the authenticated user's own handle is allowed; any other owner is a hard stop, with no override.
+  Allow the authenticated user's own handle or a permitted organization with explicit owner confirmation
+  and verified permissions. Refuse `github`, `skills`, another user's account and unknown/denied access.
 - Bootstrap owns repository creation and the initial push, including local-first authoring followed by
   an explicitly authorized remote setup. See [repository setup](repository-setup.md).
 - At most 5 steps, a single issue, a 30-60 minute target and an easy first success.
 - Only allowlisted checks or exact recorded user-approved exceptions; no invented custom grading scripts.
-- Publish asks destination first. The official path transfers the personal repository **PRIVATE** to
-  `skills` with the same name, rewriting the Copy Exercise badge before transfer and stopping at private.
+- Publish asks destination first. The official path transfers the existing personal or organizational
+  repository **PRIVATE** to `skills` with the same name, rewriting the Copy Exercise badge before transfer
+  and stopping at private.
 - Publish never creates repositories: alternatives transfer the existing repository to another
   organization or make it public where it resides with explicit authorization, except in `skills`.
 - All source-template workflows are disabled after the bootstrap push and re-checked at publication.
@@ -667,7 +669,7 @@ change only the URL parameters:
 | Markup | `[![](IMAGE)](LINK)` on its own line, keeping the template's empty alt text |
 | Image | `https://img.shields.io/badge/Copy%20Exercise-%E2%86%92-1f883d?style=for-the-badge&logo=github&labelColor=197935`, unchanged |
 | Link | `https://github.com/new?template_owner=OWNER&template_name=REPO&owner=%40me&name=skills-REPO&description=Exercise:+TITLE&visibility=public` |
-| `template_owner` | the verified personal build owner before publish; rewrite to `skills` before an approved private transfer |
+| `template_owner` | the verified build owner before publish; rewrite to the destination organization before an approved transfer (including `skills`) |
 | `template_name` | the published repository name, spelled exactly as the repository spells it, including case |
 | `owner` | `%40me`, so the learner's own account is preselected |
 | `name` | `skills-` followed by the repository name |

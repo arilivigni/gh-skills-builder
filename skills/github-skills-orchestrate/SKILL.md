@@ -65,7 +65,7 @@ moving on, confirm:
   there are several, each with its own troubleshooting tips,
 - every step has an Actions Trigger and a Grading-Check decision,
 - the full bundled [interview protocol](references/interview-protocol.md) was used, destination intent is
-  recorded, and the personal build owner is distinct from any future organization destination,
+  recorded, and the selected build owner is recorded separately from any future transfer destination,
 - the outline obeys at most 5 steps, a single issue, a 30-60 minute target and an easy first step;
   unsupported checks are UNGRADED or exact recorded user-approved exceptions,
 - the file map names real files aligned by number,
@@ -76,7 +76,9 @@ moving on, confirm:
 
 Load `github-skills-bootstrap` against the approved outline. Follow its template-contract,
 toolkit-version, and completion requirements before reporting the build.
-The personal-handle hard stop comes before any file writes; no approval gate can override it.
+The build-owner preflight comes before any file writes: allow the authenticated user's own handle or
+a permitted organization, never `github`, `skills` or another user's account. Verify the relevant
+creation or existing-repository permissions; an approval gate cannot bypass a permission failure.
 Bootstrap owns remote creation and the initial push, with explicit target/visibility and push approval.
 Support local-first content followed by remote creation/push in this phase, or an explicitly local-only
 round whose remote setup is deferred. Outline approval alone never authorizes remote mutations.
@@ -126,8 +128,9 @@ authorization. Require the existing remote repository and reviewed pushed commit
 to bootstrap for authorized remote setup, then review. Publish never creates a repository or performs
 the initial push. Confirm which path applies:
 
-- contribute to `skills`: private transfer from the personal source, unchanged name, badge rewritten
-  before transfer, settings applied first, and a stop at private for maintainer handoff,
+- contribute to `skills`: private transfer from the authorized personal or organizational source,
+  unchanged name, badge rewritten before transfer, settings applied first, and a stop at private for
+  maintainer handoff,
 - transfer the existing repository to another organization, including an existing org-to-org transfer,
 - make the existing private repository public in place, without changing its owner/name (not in `skills`),
 - legacy already-private `skills` repository: finalize questions only, no mutations.
@@ -136,7 +139,7 @@ Ask destination first, then follow that path's safety sequence. Never create in 
 `github/skills`. Gate 4 authorizes only the named operations; never auto-publish or make a `skills`
 repository public.
 Recommend private transfer to the GitHub `skills` organization by default unless a destination is already
-chosen. Explicitly offer another destination organization for transfer of the personal repository, or
+chosen. Explicitly offer another destination organization for transfer of the existing repository, or
 public release where it currently resides. Keeping it private without transfer is also valid.
 A recommendation is not authorization; public exposure requires a separate explicit decision.
 
