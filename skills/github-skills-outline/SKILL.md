@@ -32,9 +32,10 @@ Read the pinned [authoring guidance](../github-skills-bootstrap/references/exerc
 7. Define allowlisted validation signals and feedback for each step. Unsupported assertions are UNGRADED
    (`Grading-Check: None`) unless a specific user-approved exception is recorded in the outline.
 8. Name the repository files, workflows, and assets needed for implementation.
-9. Ask the destination: contribute to `skills` by private transfer, own handle/another organization, or
-   legacy already-private `skills` finalization. Record that bootstrap starts only in the authenticated
-   user's own handle; a destination choice does not authorize publishing.
+9. Ask the destination: recommend private transfer to the GitHub `skills` organization by default, while
+   offering another destination organization for the personal repository or keeping it in the own handle.
+   Legacy already-private `skills` finalization remains available. Record that bootstrap starts only in
+   the authenticated user's own handle; a destination choice does not authorize publishing.
 10. Present the outline, take feedback, and revise. Repeat until the user explicitly approves.
 
 ## Approval gate

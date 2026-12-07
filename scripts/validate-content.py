@@ -52,6 +52,10 @@ CHECK_ACTIONS = {
     "skills/action-keyphrase-checker",
 }
 INFRASTRUCTURE_ACTIONS = {"actions/checkout", "GrantBirki/comment", "peter-evans/find-comment"}
+TOOLKIT_WORKFLOWS = {"start-exercise.yml", "find-exercise-issue.yml", "finish-exercise.yml"}
+INITIALIZATION_GUARD = (
+    "github.event_name != 'push' || github.ref != 'refs/heads/main' || !github.event.created"
+)
 SNAPSHOT_FILES = {
     "skills/github-skills-outline/references/exercise-outline-template.md",
     "skills/github-skills-outline/references/outline-quality-rubric.md",
@@ -669,6 +673,8 @@ def check_lifecycle_policy() -> None:
         "skills/github-skills-publish/SKILL.md": (
             "ask destination first", "path a: contribute to skills by private transfer",
             "path b: own handle or another organization", "path c: legacy private skills repository",
+            "recommended default", "another destination organization", "mutually exclusive",
+            "skip all b1 steps", "push only to the source",
             "never create anything new in skills", "never start in github/skills",
             "viewercancreaterepositories", "skills org owner", "before transfer",
             "template_owner=skills", "keep the name unchanged", "all workflows",
@@ -692,6 +698,7 @@ def check_lifecycle_policy() -> None:
             '"repository"', '"branch"', '"issue"', '"pull_request"', '"workflow_run"',
             "protected source id", "default is keep", "ask before each step",
             "untouched", "passing grading", "not applicable", "private repositories consume actions minutes",
+            "copy-only readme change", "do not use an empty commit",
         ),
         "skills/github-skills-publish/references/repository-settings.md": (
             "is_template=true", "has_wiki=false", "has_discussions=false", "has_projects=false",
@@ -748,11 +755,34 @@ def check_lifecycle_policy() -> None:
                 fail("policy", f"{path.relative_to(ROOT)}: custom-check or multi-issue guidance {forbidden!r}")
 
 
+def expression_body(value: object, *, wrapped: bool = False) -> str:
+    if not isinstance(value, str):
+        return ""
+    match = re.fullmatch(r"\s*\$\{\{\s*(.*?)\s*\}\}\s*", value, flags=re.DOTALL)
+    if wrapped and match is None:
+        return ""
+    return re.sub(r"\s+", " ", match.group(1) if match else value).strip()
+
+
+def valid_success_predicate(check: str, action: str, predicate: str) -> bool:
+    """Canonical output predicates must assert the result, not just action execution."""
+    outcome = f"steps.{check}.outcome == 'success'"
+    if action.endswith("/wait-for-workflow"):
+        conclusion = f"steps.{check}.outputs.conclusion == 'success'"
+        return predicate in {conclusion, f"{outcome} && {conclusion}"}
+    if action.endswith("/repository-elapsed-time"):
+        output = f"steps.{check}.outputs.minutes"
+        prefix = f"{outcome} && {output} != '' && fromJSON({output}) "
+        return re.fullmatch(re.escape(prefix) + r"(?:>=|>|<=|<) \d+", predicate) is not None
+    return predicate == outcome
+
+
 def check_workflow_policy() -> None:
     """Check executable skeletons, not just the prose describing their invariants."""
     import yaml
 
     text = required_text(CONTRACT, "workflow-policy")
+    seen_workflows: set[str] = set()
     for match in re.finditer(r"^```yaml\n(.*?)^```$", text, flags=re.DOTALL | re.MULTILINE):
         block = match.group(1)
         try:
@@ -765,6 +795,23 @@ def check_workflow_policy() -> None:
         if not isinstance(jobs, dict) or any(not isinstance(job, dict) for job in jobs.values()):
             fail("workflow-policy", "jobs must map names to job objects")
             continue
+        for job in jobs.values():
+            if "uses" not in job:
+                continue
+            target = str(job["uses"]).partition("@")[0]
+            workflow = target.removeprefix("skills/exercise-toolkit/.github/workflows/")
+            if workflow not in TOOLKIT_WORKFLOWS:
+                fail("workflow-policy", f"unsupported reusable workflow {target}; use toolkit start/find/finish")
+            else:
+                seen_workflows.add(workflow)
+        if "find_exercise" in jobs:
+            if expression_body(jobs["find_exercise"].get("if")) != INITIALIZATION_GUARD:
+                fail("workflow-policy", "learner steps must guard branch initialization, not a workflow run number")
+            events = document.get("on", document.get(True, {}))
+            if isinstance(events, dict) and "push" in events:
+                push = events["push"]
+                if not isinstance(push, dict) or not push.get("paths"):
+                    fail("workflow-policy", "learner-step pushes require a narrow paths filter")
         if "start_exercise" in jobs:
             # PyYAML's YAML 1.1 loader treats the unquoted `on` key as True.
             events = document.get("on", document.get(True, {}))
@@ -803,14 +850,13 @@ def check_workflow_policy() -> None:
                     fail("workflow-policy", "each check needs an id and continue-on-error: true")
                 if uses not in practical:
                     fail("workflow-policy", "grading check must be inside practical-check markers")
-                checks.append(check_id)
+                checks.append((str(check_id), action))
             elif uses and action not in INFRASTRUCTURE_ACTIONS:
                 fail("workflow-policy", f"non-allowlisted grading action {uses}")
             if uses and not pin:
                 fail("workflow-policy", f"unpinned action {uses}")
             if "run" in step and (
                 step["run"] != "exit 1"
-                or step.get("if") != "contains(steps.*.outcome, 'failure')"
                 or step is not steps[-1]
             ):
                 fail("workflow-policy", "custom grading command; only the final failure gate may run")
@@ -818,6 +864,12 @@ def check_workflow_policy() -> None:
             if not isinstance(options, dict):
                 fail("workflow-policy", "action inputs must be a mapping")
                 continue
+            if action.endswith("/wait-for-workflow"):
+                if (not options.get("workflow-id") or not options.get("head-sha")
+                        or options.get("status", "completed") != "completed"):
+                    fail("workflow-policy", "wait-for-workflow must bind a completed learner workflow and revision")
+                if grading.get("permissions", {}).get("actions") != "read":
+                    fail("workflow-policy", "wait-for-workflow grading needs actions: read")
             if action == "peter-evans/find-comment":
                 pattern = options.get("body-regex", "")
                 step_number = str(document.get("name", "")).removeprefix("Step ")
@@ -843,18 +895,27 @@ def check_workflow_policy() -> None:
                     fail("workflow-policy", "invalid results_table variables")
         if not checks:
             fail("workflow-policy", "grading skeleton must demonstrate an allowlisted check")
-        if len(set(checks)) != len(checks):
+        if len({check for check, _ in checks}) != len(checks):
             fail("workflow-policy", "grading check ids must be unique")
-        for check in checks:
-            expression = "${{ steps." + str(check) + ".outcome == 'success' }}"
-            if not any(isinstance(row, dict) and row.get("passed") == expression for row in tables):
-                fail("workflow-policy", f"missing results_table row for {check}")
-        if not steps or steps[-1].get("run") != "exit 1" or steps[-1].get("if") != "contains(steps.*.outcome, 'failure')":
-            fail("workflow-policy", "grading must end with the explicit failure gate")
+        gate = "contains(steps.*.outcome, 'failure')"
+        for check, action in checks:
+            predicates = [
+                expression_body(row.get("passed"), wrapped=True)
+                for row in tables if isinstance(row, dict)
+            ]
+            predicate = next((value for value in predicates if valid_success_predicate(check, action, value)), None)
+            if predicate is None:
+                fail("workflow-policy", f"missing results_table row with action-specific success predicate for {check}")
+            elif action.endswith(("/wait-for-workflow", "/repository-elapsed-time")):
+                gate += f" || !({predicate})"
+        if not steps or steps[-1].get("run") != "exit 1" or expression_body(steps[-1].get("if")) != gate:
+            fail("workflow-policy", "grading must end with the explicit failure gate, negating output predicates")
         transition = jobs.get("post_next_step_content", jobs.get("post_review_content", {}))
         needs = transition.get("needs", [])
         if not isinstance(needs, list) or "check_step_work" not in needs:
             fail("workflow-policy", "transition must depend on check_step_work")
+    if seen_workflows != TOOLKIT_WORKFLOWS:
+        fail("workflow-policy", "skeletons must demonstrate all three toolkit start/find/finish workflows")
 
 
 def check_snapshot(today: date | None = None) -> None:
@@ -937,7 +998,7 @@ def check_policy_evals() -> None:
         fail("evals", f"cannot read eval cases: {error}")
         return
     required = {"personal-owner-refusal", "unsupported-check", "skills-private-transfer",
-                "personal-publish", "live-test-cleanup", "legacy-skills-finalize"}
+                "personal-publish", "live-test-cleanup", "legacy-skills-finalize", "custom-org-transfer"}
     if not isinstance(evals, list) or any(not isinstance(case, dict) for case in evals):
         fail("evals", "evals must be a list of objects")
         return

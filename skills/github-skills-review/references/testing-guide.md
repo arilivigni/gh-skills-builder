@@ -29,9 +29,11 @@ jobs in that copy, use synthetic payloads, and provide no live tokens. Do not pr
    Inspect workflows for hardcoded source targets and unsafe side effects before enabling anything; stop
    if the copy could mutate the source or a third-party resource. Do not copy source secrets.
 4. With Actions disabled, push the reviewed content. Record the initial branch and commit and enumerate
-   workflow IDs. Disable later workflows, enable Step 0, then re-enable Actions. Trigger the actual start
-   path with a fresh push (use a harmless empty commit if necessary) rather than assuming a past push
-   replays. Check logs, README link, one welcome issue, and the posted step 1 content. This tests the start
+   workflow IDs. Disable later workflows, enable Step 0, then re-enable Actions. Before triggering startup,
+   ask approval for a copy-only README change (for example a harmless HTML test-run comment). Commit and
+   push that change: it must match Step 0's actual `paths` filter. **Do not use an empty commit**; a
+   path-filtered workflow has no changed path to match. Do not assume a past disabled-Actions push replays.
+   Check logs, README link, one welcome issue, and the posted step 1 content. This tests the start
    workflow and push trigger; actual template-generation startup remains unverified unless separately
    exercised. Record workflow runs, branches and issues as they appear.
 5. **Ask before each step's actions**, describing the exact learner actions and negative-test trigger.

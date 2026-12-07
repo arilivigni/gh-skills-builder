@@ -177,7 +177,7 @@ grading job as well. Set `permissions: {}` at the workflow level and grant each 
 | `0-start-exercise.yml` | `start_exercise` | `write` | `write` | `write` | `start-exercise.yml` commits the README and disables workflows |
 | | `post_next_step_content` | `read` | `write` | `write` | checkout, comment, enable `Step 1` |
 | Intermediate `N-step.yml` | `find_exercise` | — | — | `read` | locate the exercise issue |
-| | `check_step_work` | `read` | **none** | `write` | reads files and posts comments; never toggles workflows |
+| | `check_step_work` | `read` | `read` only for wait-for-workflow | `write` | reads files/results and posts comments; never toggles workflows |
 | | `post_next_step_content` | `read` | `write` | `write` | checkout, comment, disable self and enable next |
 | Final `N-step.yml` | `find_exercise` | — | — | `read` | locate the exercise issue |
 | | `post_review_content` | `read` | `write` | `write` | checkout, comment, disable self |
@@ -225,9 +225,11 @@ grading job as well. Set `permissions: {}` at the workflow level and grant each 
 
 - Step skeletons default to `workflow_dispatch` with the real learner trigger left commented out for the
   author to choose. Uncomment and scope the trigger to the actual learner action before handoff.
-  No workflow may trigger on `main` without a `paths` filter or `github.run_number != 1` guard.
-  For learner steps editing existing starter files, also guard the first run; otherwise the initial copy
-  can advance the lesson. Place that guard on the first job so dependent grading/transitions are gated.
+  Every push-based learner step on `main` requires a narrow `paths` filter. Protect the initial branch
+  creation with `github.event_name != 'push' || github.ref != 'refs/heads/main' || !github.event.created`
+  on `find_exercise`, so dependent grading and transitions are gated. The single-issue discovery and
+  workflow enable/disable chain establish step state. Never use `github.run_number != 1`: it counts each
+  workflow's runs and can skip the first legitimate PR event or normal learner push.
 
 > [!IMPORTANT]
 > The start workflow is the exception: it must have a real first-run trigger enabled before publishing.
@@ -350,6 +352,7 @@ env:
 
 jobs:
   find_exercise:
+    if: github.event_name != 'push' || github.ref != 'refs/heads/main' || !github.event.created
     name: Find Exercise Issue
     permissions:
       issues: read # locate the exercise issue
@@ -497,10 +500,15 @@ Grading job rules:
 - Unsupported checks are UNGRADED unless an exact exception is recorded and user-approved in the outline.
 - Every check step sets `continue-on-error: true` and a stable `id`.
 - Every check `id` appears as a row in the `results_table` with a learner-readable `description`.
+- Use the action-specific predicates in [check policy](check-policy.md): wait-for-workflow must inspect
+  `outputs.conclusion`, and repository-elapsed-time must compare `outputs.minutes` to an approved limit.
+  Execution outcome alone does not grade those results. Include each output predicate's negation in the
+  final failure condition as well as `contains(steps.*.outcome, 'failure')`.
 - Feedback lookup uses the bot author and a `body-regex` covering the watching, checking and this step's
   result states. Adjust `Step 2` in the regex to the actual step number. Searching only the watching text
   loses the comment after the first failed check, so a retry can create duplicate feedback.
-- The job ends with `Fail job if not all checks passed` using `contains(steps.*.outcome, 'failure')`.
+- The job ends with `Fail job if not all checks passed` using `contains(steps.*.outcome, 'failure')`,
+  plus the output predicate terms when applicable, and `run: exit 1`.
 - When `check_step_work` exists, `post_next_step_content.needs` must include it. When it is removed, the
   `needs` list must be reduced back to `[find_exercise]`.
 
@@ -532,6 +540,7 @@ env:
 
 jobs:
   find_exercise:
+    if: github.event_name != 'push' || github.ref != 'refs/heads/main' || !github.event.created
     name: Find Exercise Issue
     permissions:
       issues: read # locate the exercise issue

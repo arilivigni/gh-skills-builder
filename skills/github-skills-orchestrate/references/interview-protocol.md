@@ -36,8 +36,10 @@ A "yes" to outline design never authorizes publication, live testing, cleanup, o
    blanket custom-script permission. Do not pretend every meaningful outcome can be auto-graded.
 5. **Destination path.** Ask first about eventual destination, not a generic owner:
    contribute to `skills` by private transfer, keep in my own handle or another organization, or legacy
-   already-private `skills` finalization. Recommend the path matching the user's stated intent, and say
-   why. The build always begins in the authenticated user's own handle, regardless of destination.
+   already-private `skills` finalization. **Recommend private transfer to the GitHub `skills` organization
+   by default**, unless the user already chose another destination. Explicitly offer another destination
+   organization for transfer of the personal repository, as well as keeping it in the personal handle.
+   The build always begins in the authenticated user's own handle, regardless of destination.
    `skills` means the `skills` organization, never `github/skills`. The legacy path is publish-only.
 6. **Review and approval.** Show the full outline using the bundled official template and rubric.
    Summarize decisions, exceptions, unresolved facts and review scope. Recommend default report-only

@@ -186,16 +186,19 @@ for comments.
   Keep the contract's start `paths` filter; never add a first-run exclusion to Step 0.
 - Make check workflows fail helpfully before they pass. Every check uses `continue-on-error: true` and a row
   in the `step-results-table.md` `results_table`, with a stable `id` and a closing
-  `if: contains(steps.*.outcome, 'failure')` failure step.
+  `if: contains(steps.*.outcome, 'failure')` failure step. For wait/elapsed-time checks, use the shared
+  action-specific output predicate in the results row and add its negation to the final failure condition.
+  A successful polling action does not prove that the learner workflow succeeded.
 - Update the existing feedback comment via `peter-evans/find-comment` rather than posting duplicates. Always
   scope the lookup with `comment-author` and the contract's `body-regex` for watching/checking/current-step
   results, so failed attempts can be retried. A bare `direction: last` returns whatever was
   posted most recently, so `edit-mode: replace` can overwrite a learner's own comment.
 - Avoid hardcoded repository-specific URLs in source Markdown; render them at runtime.
 - Prevent one-shot bootstrap workflows from overwriting legitimate later edits.
-- No workflow may trigger on `main` without a `paths` filter or `github.run_number != 1` guard.
-  Learner steps editing existing starter files also need the first-run guard. Use the bundled transition
-  table to choose the real learner event and prevent bot-comment loops.
+- Every push-based learner step on `main` requires a narrow `paths` filter and the contract's
+  `github.event.created` initialization guard. Never use `github.run_number != 1`: a workflow's first run
+  may be the learner's first legitimate action. Use issue discovery and the enable/disable chain for
+  step state, and the transition table to choose events and prevent bot-comment loops.
 - Ensure the last step finishes the exercise instead of enabling a non-existent next step. Name its
   workflow `N-step.yml` like every other step, not `N-last-step.yml`, and mark only its name line:
   `name: Step N # Last step of the exercise`.

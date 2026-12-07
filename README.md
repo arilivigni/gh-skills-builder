@@ -7,8 +7,9 @@ Current plugin version: **3.1.0**
 - **Personal-handle start rule:** bootstrap verifies the authenticated `gh` login and refuses every other
   owner, including `github` and `skills`, before writing. There is no override. The start workflow still
   keeps `push` enabled and the `is_template` guard.
-- **Destination-first publishing:** choose private transfer from your handle to `skills`, keep the exercise
-  in your handle/another organization, or finalize an existing private `skills` repository read-only.
+- **Destination-first publishing:** the recommended default is a private transfer of your personal
+  repository to the GitHub `skills` organization. You can instead specify another destination
+  organization for transfer, keep it in your handle, or finalize an existing private `skills` repository read-only.
   The `skills` path checks creation permission, applies author settings and rewrites the badge **before**
   transferring with the name unchanged. It never creates in `skills` and stops at private; maintainers
   handle organization settings and any later public release.
@@ -225,8 +226,10 @@ To contribute an official exercise:
 Rewrite the Copy Exercise badge before transfer and wait for my explicit authorization. Stop at private.
 ```
 
-For other destinations, select the own-handle/another-organization path. Existing org-to-org transfers
-remain supported. Destination selection and release notes are not publication authorization.
+The default offer is a private transfer to `skills`. For another destination, specify its organization
+login; the personal repository can be transferred there instead. Keeping it in your own handle and
+existing org-to-org transfers remain supported. Destination selection and release notes are not
+publication authorization.
 
 ## How It Works
 

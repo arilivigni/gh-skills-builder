@@ -60,6 +60,8 @@ class ContentPolicyTests(unittest.TestCase):
             ("publish", "template_owner=skills"),
             ("publish", "**STOP at private**"),
             ("publish", "### Path B: own handle or another organization"),
+            ("publish", "recommended default"),
+            ("publish", "Skip **all B1 steps**"),
             ("review", "**default to keep**"),
             ("review", "Never delete the exercise"),
         ):
@@ -84,13 +86,18 @@ class ContentPolicyTests(unittest.TestCase):
 
     def test_allowlist_expansion_and_old_custom_script_guidance_fail(self):
         path = self.root / "skills/github-skills-bootstrap/references/check-policy.md"
-        path.write_text(path.read_text() + "\n| `actions/github-script` | Arbitrary assertion |\n")
-        # A non-skills action is not a valid additional row either.
-        path.write_text(path.read_text() + "\n| `skills/custom-checker` | Arbitrary assertion |\n")
+        original = path.read_text()
+        for action in ("actions/github-script", "skills/custom-checker"):
+            with self.subTest(action=action):
+                path.write_text(original + f"\n| `{action}` | Arbitrary assertion |\n")
+                validator.failures.clear()
+                validator.check_lifecycle_policy()
+                self.assert_failure("grading allowlist changed")
+        path.write_text(original)
+        validator.failures.clear()
         skill = self.root / "skills/github-skills-bootstrap/SKILL.md"
         skill.write_text(skill.read_text() + "\nUse custom grading scripts for any missing action.\n")
         validator.check_lifecycle_policy()
-        self.assert_failure("grading allowlist changed")
         self.assert_failure("custom-check or multi-issue guidance")
 
     def test_start_push_and_template_guard_cannot_be_removed(self):
@@ -125,6 +132,98 @@ class ContentPolicyTests(unittest.TestCase):
                 validator.check_workflow_policy()
                 self.assert_failure(error)
         path.write_text(original)
+
+    def test_invented_toolkit_workflow_is_rejected(self):
+        self.mutate(
+            validator.CONTRACT,
+            "uses: skills/exercise-toolkit/.github/workflows/finish-exercise.yml@v0.9.3",
+            "uses: skills/exercise-toolkit/.github/workflows/grade-exercise.yml@v0.9.3",
+        )
+        validator.check_workflow_policy()
+        self.assert_failure("unsupported reusable workflow")
+        self.assert_failure("all three toolkit start/find/finish")
+
+    def output_check_fixture(self, action, predicate):
+        path = self.root / validator.CONTRACT
+        text = path.read_text().replace(
+            "uses: skills/action-keyphrase-checker@v1",
+            f"uses: skills/exercise-toolkit/actions/{action}@v0.9.3",
+        )
+        text = text.replace(
+            "steps.check-for-keyphrase.outcome == 'success'",
+            predicate,
+        )
+        text = text.replace(
+            "if: contains(steps.*.outcome, 'failure')\n        run: exit 1",
+            f"if: contains(steps.*.outcome, 'failure') || !({predicate})\n        run: exit 1",
+        )
+        if action == "wait-for-workflow":
+            text = text.replace(
+                "          text-file: README.md\n          keyphrase: Installation guide",
+                "          workflow-id: learner-ci.yml\n          head-sha: ${{ github.sha }}\n          status: completed",
+            ).replace(
+                "      contents: read # read the learner's files; grading never commits",
+                "      actions: read\n      contents: read # read the learner's files; grading never commits",
+            )
+        elif action == "repository-elapsed-time":
+            text = text.replace(
+                "        with:\n          text-file: README.md\n          keyphrase: Installation guide\n",
+                "",
+            )
+        path.write_text(text)
+        return path, text
+
+    def test_wait_result_requires_conclusion_and_matching_failure_gate(self):
+        predicate = "steps.check-for-keyphrase.outputs.conclusion == 'success'"
+        path, valid = self.output_check_fixture("wait-for-workflow", predicate)
+        validator.check_workflow_policy()
+        self.assertEqual([], validator.failures)
+        for old, new, error in (
+            (predicate, "steps.check-for-keyphrase.outcome == 'success'", "action-specific success predicate"),
+            (f" || !({predicate})", "", "negating output predicates"),
+            ("          head-sha: ${{ github.sha }}\n", "", "bind a completed learner workflow"),
+        ):
+            with self.subTest(error=error):
+                path.write_text(valid.replace(old, new))
+                validator.failures.clear()
+                validator.check_workflow_policy()
+                self.assert_failure(error)
+        path.write_text(valid)
+
+    def test_elapsed_time_requires_guarded_numeric_result_and_matching_gate(self):
+        predicate = (
+            "steps.check-for-keyphrase.outcome == 'success' && "
+            "steps.check-for-keyphrase.outputs.minutes != '' && "
+            "fromJSON(steps.check-for-keyphrase.outputs.minutes) >= 1"
+        )
+        path, valid = self.output_check_fixture("repository-elapsed-time", predicate)
+        validator.check_workflow_policy()
+        self.assertEqual([], validator.failures)
+        for old, new, error in (
+            (predicate, "steps.check-for-keyphrase.outcome == 'success'", "action-specific success predicate"),
+            (f" || !({predicate})", "", "negating output predicates"),
+            ("steps.check-for-keyphrase.outputs.minutes != '' && ", "", "action-specific success predicate"),
+        ):
+            with self.subTest(error=error):
+                path.write_text(valid.replace(old, new))
+                validator.failures.clear()
+                validator.check_workflow_policy()
+                self.assert_failure(error)
+        path.write_text(valid)
+
+    def test_workflow_counter_cannot_replace_branch_initialization_guard(self):
+        self.mutate(validator.CONTRACT, validator.INITIALIZATION_GUARD, "github.run_number != 1")
+        validator.check_workflow_policy()
+        self.assert_failure("guard branch initialization, not a workflow run number")
+
+    def test_learner_push_without_paths_is_rejected(self):
+        self.mutate(
+            validator.CONTRACT,
+            "name: Step 2\n\non:\n  workflow_dispatch:",
+            "name: Step 2\n\non:\n  push:\n    branches: [main]\n  workflow_dispatch:",
+        )
+        validator.check_workflow_policy()
+        self.assert_failure("learner-step pushes require a narrow paths filter")
 
     def test_feedback_and_transition_gates_cannot_be_weakened(self):
         path = self.root / validator.CONTRACT

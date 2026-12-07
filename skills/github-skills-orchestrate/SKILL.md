@@ -128,6 +128,9 @@ authorization. Confirm which path applies:
 Ask destination first, then follow that path's safety sequence. Never create in `skills` or start in
 `github/skills`. Gate 4 authorizes only the named operations; never auto-publish or make a `skills`
 repository public.
+Recommend private transfer to the GitHub `skills` organization by default unless a destination is already
+chosen. Explicitly offer another destination organization for transfer of the personal repository, or
+keeping the repository in the author's own handle. A recommendation is not authorization.
 
 ## Resuming mid-flight
 

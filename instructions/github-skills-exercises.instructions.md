@@ -27,6 +27,9 @@ Use these instructions when working in a repository that implements a self-paced
   recommendations that "yes" accepts. No personal interview skill is required.
 - Publish asks destination first: private transfer to `skills`, own handle/another organization, or legacy
   already-private `skills` finalization. Never create in `skills` or start in `github/skills`.
+- Recommend private transfer of the personal repository to the GitHub `skills` organization by default;
+  offer another destination organization or keeping the personal repository. Never treat the default
+  recommendation as authorization.
 - For `skills`, verify repository-creation permission, prepare settings and badge before transfer, keep the
   name unchanged, re-check template/workflow/badge/toolkit state afterward and stop at private.
 - Default review is report-only. Live testing is opt-in in a private personal throwaway copy, with per-step
@@ -84,11 +87,16 @@ Use these instructions when working in a repository that implements a self-paced
   `continue-on-error: true` with a matching `results_table` row, and the job closes with
   `if: contains(steps.*.outcome, 'failure')` and `exit 1`. Use START/END practical-check markers and the
   toolkit's `step-results-table.md`, with `GrantBirki/comment` for feedback.
+- For wait-for-workflow and elapsed-time checks, use action-specific output predicates in results rows
+  and negate those same predicates in the final failure condition. A polling action's success does not
+  prove the learner workflow succeeded; inspect `outputs.conclusion`. Age checks use numeric
+  `outputs.minutes` against the approved limit, guarded against missing outputs.
 - All source-template workflows are disabled before publishing. In learner copies Step 0 initializes
   workflow state, then each intermediate step disables itself and enables the next; the final only disables itself.
 - Keep start `push` enabled and `if: !github.event.repository.is_template`. Use the contract's start paths.
-  No workflow may trigger on `main` without `paths` or `github.run_number != 1`; existing-file learner
-  steps also guard the first run. Never apply the first-run exclusion to Step 0.
+  Push-based learner steps on `main` require narrow `paths` and the contract's `github.event.created`
+  initialization guard. Never use `github.run_number != 1`: the first run may be a legitimate learner
+  action. Never apply the branch-creation exclusion to Step 0.
 - Use present tense, "repository" instead of "repo", and friendly, casual, active feedback. Official
   learning references only: docs.github.com, learn.github.com, github.blog/changelog and GitHub Blog,
   and code.visualstudio.com/docs.

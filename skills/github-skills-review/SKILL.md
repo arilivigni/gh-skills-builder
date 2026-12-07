@@ -134,9 +134,10 @@ Every step follows the contract's Step and activity rules, so learners meet the 
 - If `check_step_work` exists, `post_next_step_content.needs` includes it; if it was removed, `needs` is back
   to `[find_exercise]`.
 - The start workflow is guarded with `if: !github.event.repository.is_template`.
-- The start workflow keeps `push` enabled with the contract's `paths` filter. No learner-step workflow
-  triggers on `main` without `paths` or `github.run_number != 1`; existing-file transitions also guard
-  the initial copy. Never put that first-run exclusion on Step 0.
+- The start workflow keeps `push` enabled with the contract's `paths` filter. Push-based learner steps
+  on `main` use narrow `paths` and the `github.event.created` initialization guard. A first legitimate PR
+  or normal push must not be skipped because its workflow has no previous run; reject
+  `github.run_number != 1`. Never put the branch-creation exclusion on Step 0.
 - No placeholder text remains in `README.md` or `.github/`: not only `replace-me`, but bare skeleton tokens
   (`OWNER`, `REPO`, `ORG`, `TITLE`, `FEATURE`, `VISIBILITY`) and bracketed slots such as `[Step name]`.
 - `### How to start this exercise` contains exactly one Copy Exercise badge, copied from the
@@ -174,7 +175,9 @@ Every step follows the contract's Step and activity rules, so learners meet the 
   that was not passed renders empty, and a `${{ ... }}` snippet outside `{% raw %}` tags is mangled.
 - Every grading check uses `continue-on-error: true` with a matching `results_table` row from the toolkit's
   `step-results-table.md`, between START/END practical-check markers; the job closes with
-  `if: contains(steps.*.outcome, 'failure')` and `exit 1`.
+  `if: contains(steps.*.outcome, 'failure')` and `exit 1`. Output-based checks also negate each results-row
+  predicate in that failure condition. Wait-for-workflow must inspect `outputs.conclusion`, not merely
+  action outcome; elapsed-time checks must compare numeric `outputs.minutes` to the approved threshold.
 
 ### Workflow safety
 

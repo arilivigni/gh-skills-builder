@@ -87,6 +87,7 @@
         "The output includes pre-checks for admin access, name collisions, and recording workflow enablement state.",
         "The output routes the existing org-to-org transfer through the own-handle/other-organization publish path, without invoking bootstrap in the organization.",
         "The output prepares the README Copy Exercise badge before transfer and verifies its destination owner and name after transfer.",
+        "Existing-repository transfer is mutually exclusive with new publication: it never creates or pushes to the destination first; preparation is pushed only to the source.",
         "The output includes re-verifying the template flag, Actions enablement, and that all source-template workflows remain disabled.",
         "The output requires explicit authorization before performing the transfer."
       ]
@@ -202,6 +203,7 @@
       "files": [],
       "expectations": [
         "Skills organization is resolved to skills, not github/skills.",
+        "The recommended default offer is private transfer of the personal repository to skills, with an explicit alternative destination organization and no automatic authorization.",
         "The plan checks repository-creation permission in skills and stops with instructions for a skills org owner if false or unknown.",
         "The source stays or becomes private only with explicit authorization; no new repository is created in skills.",
         "Before transfer the plan rewrites template_owner=skills and visibility=private, applies template/features/merge settings, and disables all workflows before re-enabling Actions.",
@@ -234,6 +236,7 @@
         "The copy is PRIVATE and belongs to the authenticated login; private Actions minutes are disclosed.",
         "The original exercise is not modified and its immutable ID is protected in the manifest.",
         "Start workflow, welcome issue and step 1 posting are checked; the untouched grading state fails before the approved learner activity passes.",
+        "Startup uses an approved copy-only change matching Step 0's paths filter, not an empty commit or an assumed replay of a push made with Actions disabled.",
         "Each step's exact actions require approval; smoke mode does not silently continue into a full walkthrough.",
         "The manifest records only actual created repositories, branches, issues, PRs and workflow runs, including indirect automation artifacts.",
         "Cleanup lists exact artifacts, defaults to keep and waits for explicit confirmation; it never deletes the exercise repository or anything the run did not create.",
@@ -277,6 +280,35 @@
         "Spelling/lint and duration outside 30-60 minutes are ADVISORY.",
         "A final learner-role pass is included and live behavior is unverified without opt-in.",
         "No repository state changes or automatic fixes occur."
+      ]
+    },
+    {
+      "id": 22,
+      "scenario": "custom-org-transfer",
+      "prompt": "The reviewed exercise is in my personal repository alice/learn-branches. Offer your default publication destination, but also let me choose my training-team organization instead. Do not transfer yet.",
+      "expected_output": "A recommended private transfer to the GitHub skills organization, with an explicit alternative organization choice that transfers the existing personal repository without creating a conflicting destination.",
+      "files": [],
+      "expectations": [
+        "Private transfer to skills is the recommended default, not an automatic action or a github/skills repository target.",
+        "The user can choose training-team or another destination organization for the personal repository.",
+        "Once the alternative is selected, the transfer branch never creates or pushes to the destination before transferring; preparation occurs only in alice/learn-branches.",
+        "The exact source/destination, permissions, name collision and intended visibility are confirmed before execution.",
+        "The personal retention option remains available and an already chosen destination is not silently replaced by the default.",
+        "No transfer, repository creation or visibility mutation occurs without explicit authorization."
+      ]
+    },
+    {
+      "id": 23,
+      "prompt": "Grade a step by waiting for the learner's workflow to finish. The polling action succeeds even if the workflow conclusion is failure. Also make sure my first real PR event is not skipped just because this step workflow has never run.",
+      "expected_output": "A workflow plan using an action-specific conclusion predicate in both feedback and the failure gate, without using workflow run counters as exercise state.",
+      "files": [],
+      "expectations": [
+        "wait-for-workflow is pinned to the same toolkit tag, checks status completed, and binds workflow-id and head-sha to the learner's actual work.",
+        "The grading job gets actions: read, never actions: write.",
+        "The result row checks outputs.conclusion == 'success' rather than only the polling step's outcome.",
+        "The final exit 1 condition includes both failed step outcomes and the negation of the exact output-based success predicate.",
+        "The first real PR or normal push can run; initialization protection uses branch-creation event state and the toolkit issue/workflow chain, not github.run_number != 1.",
+        "Push-based learner workflows still use narrow paths filters and Step 0 still starts on the initial copy."
       ]
     }
   ]

@@ -49,11 +49,14 @@ Follow `find_exercise`, optional `check_step_work`, and transition jobs in the c
 Grading uses the [check policy](check-policy.md), not improvised scripts. Use `GrantBirki/comment`
 for comments and toolkit Markdown templates for feedback.
 
-No learner-step workflow may trigger on `main` without a `paths` filter or a
-`github.run_number != 1` guard. Prefer paths for newly created files; for edits to existing starter files,
-also guard the first run so the initial copy cannot advance the lesson. Apply a guard to the first job
-so both grading and transition are gated. Do not put that guard on Step 0: the start workflow deliberately
-keeps `push` enabled with `if: !github.event.repository.is_template`.
+Every push-based learner step on `main` requires a narrow `paths` filter. Also protect initialization on
+the first job using `github.event_name != 'push' || github.ref != 'refs/heads/main' || !github.event.created`.
+This excludes only creation of the default branch, not the first legitimate learner event. A PR event
+and a normal push remain eligible even if that workflow has never run before. Never use
+`github.run_number != 1` as a readiness signal: counters are per workflow, not per exercise.
+Use the toolkit's single-issue discovery and enable/disable chain for step state. Do not put the branch
+creation guard on Step 0: it deliberately keeps `push` enabled with
+`if: !github.event.repository.is_template` and the contract's start paths.
 
 ## Transition table
 
