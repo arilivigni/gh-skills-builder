@@ -141,6 +141,19 @@ The plugin provides five lifecycle skills:
 - `/github-skills-publish` — operate on an existing repository: transfer to `skills` privately or another
   organization, or make it public in place; legacy private `skills` finalization is read-only.
 
+### Plugin review versus Copilot PR review
+
+These are separate review mechanisms:
+
+| Review | Where it runs | What it reviews |
+| --- | --- | --- |
+| `/github-skills-review` | In your Copilot conversation, loaded by the orchestrator | The exercise's learner journey, content, grading, workflow safety and release readiness. It reports findings by default; fixes require a separately approved bootstrap round. |
+| GitHub's Copilot PR reviewer | On a GitHub pull request, requested separately | The proposed changes in the pull request, with feedback posted as PR review comments. It is not an agent or Agent Skill bundled with this plugin. |
+
+Running the plugin's review skill does not request a Copilot PR review. Neither review automatically
+applies fixes or replaces your approval gates. The orchestrator's review of its own work is not
+independent review.
+
 ### Template contract reference
 
 `skills/github-skills-bootstrap/references/exercise-template-contract.md` captures the concrete
@@ -180,22 +193,41 @@ live upstream guidance; the explicit toolkit-tag check is separate.
 Use /github-skills-orchestrate and check in with me after every build and review round.
 ```
 
-The orchestrator runs the four phases and stops at each gate:
+### Lifecycle overview
+
+One orchestrator agent loads five Agent Skills directly: the orchestration skill coordinates the four
+phase skills below. They are not separate specialist agents. Diamonds mark user approval gates;
+the review-to-bootstrap loop applies only the fixes you approve.
 
 ```mermaid
-flowchart LR
-    A[Outline] --> G1{Approve?}
-    G1 -- revise --> A
-    G1 -- yes --> B[Build round]
-    B --> G2{Satisfied?}
-    G2 -- changes --> B
-    G2 -- yes --> C[Review round]
-    C --> G3{Blockers?}
-    G3 -- fix --> B
-    G3 -- none --> D[Publish prep]
-    D --> G4{Authorize?}
-    G4 -- yes --> E[Publish or transfer]
+flowchart TD
+    IDEA["Exercise idea"] --> AGENT["Agent: @github-skills-orchestrator"]
+    AGENT --> FLOW["Skill: /github-skills-orchestrate<br/>Phases, approvals and resumption"]
+    FLOW --> OUTLINE["1. /github-skills-outline<br/>Objectives, scenario, steps, checks and destination"]
+    OUTLINE --> G1{"Gate 1: approve outline?"}
+    G1 -- Revise --> OUTLINE
+    G1 -- Approve --> BUILD["2. /github-skills-bootstrap<br/>Build files; authorized creation and initial push<br/>Your handle or a permitted organization"]
+    BUILD --> G2{"Gate 2: approve build?"}
+    G2 -- Changes --> BUILD
+    G2 -- Approve --> REVIEW["3. /github-skills-review<br/>Report findings; no automatic fixes"]
+    REVIEW -. Explicit opt-in .-> TEST["Private test copy in your handle<br/>Approve each step<br/>Cleanup defaults to KEEP"]
+    TEST --> REVIEW
+    REVIEW --> G3{"Gate 3: review decision"}
+    G3 -- Approve specific fixes --> BUILD
+    G3 -- No blockers and your sign-off --> PUBLISH["4. /github-skills-publish<br/>Existing pushed repository only"]
+    PUBLISH --> G4{"Gate 4: authorize exact operation"}
+    G4 -- Recommended --> SKILLS["Transfer privately to github.com/skills<br/>Keep repository name; STOP PRIVATE<br/>Maintainers handle public release"]
+    G4 -- Another organization --> ORG["Transfer existing repository<br/>to your chosen organization"]
+    G4 -- Same location --> PUBLIC["Private to public<br/>Keep owner and repository name<br/>Not for skills-owned repositories"]
+    PUBLISH -. Keep private .-> KEEP["Readiness notes only<br/>No transfer or visibility change"]
+    PUBLISH -. Already private in skills .-> LEGACY["Read-only finalization<br/>Maintainer handoff"]
 ```
+
+Bootstrap supports local-first or remote-first setup, with separate authorization for repository
+creation and push; outline approval alone is not that authorization. It never starts in `github` or
+`skills`. An explicitly local-only build keeps remote setup pending in bootstrap, not publish.
+Existing exercises resume at the phase supported by their recorded state; without review sign-off,
+the orchestrator returns to review. See the [full lifecycle procedure](skills/github-skills-orchestrate/SKILL.md).
 
 ### Phase by phase
 
