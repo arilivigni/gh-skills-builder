@@ -1,124 +1,177 @@
 ---
 name: github-skills-publish
-description: "Prepare a GitHub Skills exercise for publication, contribution, or rollout. Use this when the user asks for release readiness, final checklist, README/marketplace copy, PR description, validation evidence, launch notes, or publishing guidance for a GitHub Skills-style exercise."
+description: "Publish an existing GitHub Skills exercise by transferring it to skills or another organization, or making it public where it resides. Use for publication planning, release readiness, final checklists, release copy and validation evidence; repository creation and the initial push belong to bootstrap."
 ---
 
 # Publish GitHub Skills exercise
 
-Use this skill for final release preparation after an exercise has been built and reviewed.
+Use this skill for final release preparation after an exercise has been built, pushed and reviewed.
+**Publish never creates a repository or performs the initial push.** If the exercise is local-only,
+stop publication and return to bootstrap for authorized remote creation/push, then obtain review sign-off.
+Later source-only preparation commits are permitted when explicitly authorized.
 
 ## Publication workflow
 
-1. Confirm the repository communicates the exercise clearly.
-2. Confirm the learner flow has been validated from a fresh start.
-3. Confirm workflow permissions, triggers, and reset behavior are safe.
-4. Confirm exercise workflows are disabled by default so nothing runs until the learner starts.
-5. Confirm all images, links, snippets, and badges render correctly.
-6. Prepare release or contribution copy.
-7. Identify any remaining risks and the owner of each follow-up.
+1. **Ask destination FIRST**, before preparing a transfer or visibility change:
+   - **A (recommended default): Transfer my existing repository to the GitHub `skills` organization**
+     as PRIVATE, with its name unchanged.
+   - **B: Transfer to another destination organization.** Existing org-to-org transfers remain supported.
+   - **C: Legacy: already a private repository in `skills`**, finalize questions only.
+   - **D: Make the existing private repository public where it currently resides**, without transfer.
+     This may be a personal account or another organization, but never `skills`.
+   Offer A by default unless the user already chose a destination. Ask "Shall I prepare a private
+   transfer of `OWNER/REPO` to `skills/REPO` (recommended), or would you like another destination
+   organization or to make the existing repository public where it is?" Look up the actual source first.
+   Keeping it private without transfer is also valid: provide readiness notes without mutation.
+   The GitHub Skills organization is `skills`, not the repository-style string `github/skills`. The recommendation is
+   neither permission to transfer nor permission to make anything public.
+2. Confirm the approved outline, existing repository identity, pushed commit and review sign-off.
+   A bootstrap source may be in the authenticated user's own handle or a permitted organization.
+   Verify the approved source owner and current admin/push permission; do not require personal ownership
+   for an authorized organizational source. Existing published repositories do not need a new bootstrap
+   merely to transfer or change visibility.
+3. Confirm learner-flow evidence, workflow safety, images, links, badges and remaining risks.
+4. Prepare release/contribution copy and the [settings handoff](references/repository-settings.md).
+   Preparing notes is not authorization to push, transfer or change visibility.
 
 ## If publishing a repository is requested
 
 > [!IMPORTANT]
 > Never publish or transfer without explicit authorization that names the target owner and repository.
+> Never create anything new in `skills` and never start in `github/skills`. The `skills` destination is
+> a private transfer of an existing personal or organizational source, not a new-repository command.
 
-Confirm which path applies before running anything:
+Use the approved name from `.github/exercise-outline.md` as a proposal, not authorization. Resolve
+`gh api user --jq .login` and the actual repository owner/ID, admin permissions, visibility and template
+state. Require explicit permission for source preparation as well as transfer. Stop on unknown permissions.
 
-- publish to a personal account,
-- publish to an organization,
-- transfer an existing repository from one organization to another.
+### Path A: contribute to skills by PRIVATE transfer
 
-### Path A: publish to a personal account or organization
+1. Require an existing, pushed personal or organizational source with explicit source-owner authorization
+   and verified source admin/push access. An organizational source does not need to be moved into the
+   personal handle first. Local-only content returns to bootstrap; do not create or initially push it
+   here. Keep the name unchanged. If already in `skills`, use C, not a transfer to the same owner.
+2. **Before transfer preparation**, check source admin access, no name collision
+   in `skills`, and permission to create repositories in `skills`:
 
-1. Confirm target owner/repository and whether a remote already exists. Propose the repository name approved
-   in the outline's Exercise identity section (saved in `.github/exercise-outline.md`) as the default, and
-   the outline's target owner when it names one. A default is a proposal, not authorization: the user must
-   still explicitly confirm the exact owner and repository. If they choose a different name, update the
-   README Copy Exercise badge (`template_name`, `name=skills-<repository name>`) and the saved outline before
-   pushing. If the README footer still has the `(replace-me: copyright holder)` slot, ask who holds the
-   copyright (usually the publishing organization). Before pushing, create the MIT `LICENSE` with that holder
-   and the current year, and use the same year and holder in the footer.
-2. **Confirm the intended visibility explicitly.** Ask the user whether the exercise should be public or
-   private, and use the matching flag. Never default to public: a repository meant to be private is exposed
-   the moment it is created, and flipping the flag afterwards does not undo that exposure.
+   ```bash
+   gh api graphql -f query='query { organization(login:"skills") { viewerCanCreateRepositories } }'
+   ```
 
-   Public is the common choice for GitHub Skills exercises, because private repositories consume Actions
-   minutes. Surface that as a recommendation, not as a silent default. If the user chooses private, change the
-   README Copy Exercise badge's `visibility=public` to `visibility=private` before pushing, so learners' copies
-   of a private exercise stay private too.
+   Membership alone is not sufficient. If the result is false, unknown, or private repository creation is
+   restricted by organization/enterprise policy, **stop**. Ask a `skills` org owner to grant the required
+   repository-creation permission or handle the transfer with the source owner. Do not probe by creating
+   a repository, switch accounts, or bypass a permission failure. A 404 alone is not proof of no collision
+   when visibility/access is uncertain; obtain owner confirmation.
+3. Record the source repository ID and workflow states. Confirm **private** visibility explicitly. If
+   already public, explain the impact of making it private and obtain specific approval first; verify the
+   change before transfer. A later visibility change does not undo prior public exposure.
+4. Disable Actions before any push. Apply author-level settings from the bundled checklist **before
+   transfer**: template on; wikis, discussions and projects off; squash-merge only; auto-delete head
+   branches. Keep rulesets, teams, Dependabot/Copilot Autofix and DRI admin for the maintainer handoff.
+5. **Before transfer**, rewrite README `template_owner=skills`, retain `template_name` and
+   `name=skills-<repository>`, and set badge `visibility=private`. Fix absolute links that would break and
+   finalize the license/footer. Commit and push all approved preparation while still in the existing
+   source. Do not require a post-transfer content commit. If transfer is abandoned, report the temporarily
+   mismatched badge and obtain approval before restoring it.
+6. Enumerate **all workflows**, disable each by ID, and only then re-enable repository Actions. Verify
+   every source workflow (including Step 0) remains disabled. Source-template workflow state is separate
+   from generated learner-copy state; do not enable Step 0 in the template.
+7. Reconfirm exact `OWNER/REPO` to `skills/REPO`, PRIVATE visibility and unchanged name, then transfer:
 
-3. If the target repository does not exist, confirm you have permission to create repositories in the target owner. For
-   an organization, that is the `Create repositories` permission, plus admin on the new repository to set the
-   template flag. If it already exists, confirm admin access to change its Actions and template settings.
-4. If the target repository does not exist, create it with Actions disabled before any content exists, so nothing
-   runs on first push. If it already exists, do not run `gh repo create`; disable Actions before pushing, and
-   do not change the existing repository's visibility unless the user explicitly asks for that change:
+   ```bash
+   gh api -X POST repos/OWNER/REPO/transfer -f new_owner=skills
+   ```
 
-   > ![Static Badge](https://img.shields.io/badge/Terminal-text?logo=gnometerminal&labelColor=0969da&color=ddf4ff)
-   >
-   > ```bash
-   > # Run the create command only for a new repository.
-   > # VISIBILITY is --public or --private, exactly as the user confirmed above.
-   > gh repo create ORG/REPO VISIBILITY --description "Exercise: TITLE"
-   > gh api -X PUT repos/ORG/REPO/actions/permissions -F enabled=false
-   > ```
+   An accepted request is not a completed transfer. Use bounded read-only checks until the API returns
+   the same repository ID under `skills/REPO`; if pending/uncertain, report it and never blindly resubmit.
+8. Perform all [post-transfer checks](#post-transfer-checks). **STOP at private**. Making it public is for
+   `skills` maintainers, not this skill. Provide the handoff and any unresolved permission/settings gaps.
 
-5. Push repository content.
-6. Apply repository settings:
+### Path B: transfer to another organization
 
-   > ![Static Badge](https://img.shields.io/badge/Terminal-text?logo=gnometerminal&labelColor=0969da&color=ddf4ff)
-   >
-   > ```bash
-   > gh api -X PATCH repos/ORG/REPO -F is_template=true
-   > gh api -X PUT repos/ORG/REPO/topics -f names[]=skills-exercise
-   > ```
+Ask for the alternative organization login and resolve it before preparing changes. Transfer the existing
+personal or organizational source, not a new copy.
+If the destination is `skills`, use A or C instead. If it is already the source owner, do not transfer;
+offer public-in-place release or private retention instead.
+Confirm the intended visibility; preserve it unless a separate change is authorized.
+The private-only rule for `skills` is not silently imposed on other organizations.
 
-7. Re-enable Actions, then set the workflow enablement state:
+Transfer and in-place public release are **mutually exclusive choices**, not consecutive default steps.
+Never create or push to the destination before transfer. Confirm the source exists,
+source admin access, destination creation permission, and that no same-name destination exists. If it does,
+stop; do not overwrite or delete it to make room. Record workflow states and explain redirects.
+Prepare badge/links and settings on the source, with Actions disabled, and push **only to the source**.
+Disable all source workflows before re-enabling Actions. Require explicit authorization for the exact
+source/destination pair, then run:
 
-   > ![Static Badge](https://img.shields.io/badge/Terminal-text?logo=gnometerminal&labelColor=0969da&color=ddf4ff)
-   >
-   > ```bash
-   > gh api -X PUT repos/ORG/REPO/actions/permissions -F enabled=true
-   > gh workflow list --all --repo ORG/REPO
-   > ```
+```bash
+gh api -X POST repos/SOURCE_OWNER/REPO/transfer -f new_owner=DEST_ORG
+```
 
-8. Verify only the start workflow (`Step 0`) is enabled. Disable every later step workflow; they are enabled
-   by the preceding step as the learner progresses.
-9. Verify the README Copy Exercise badge uses the published `template_owner` and `template_name`, that its
-   `name` is `skills-<repository name>`, and that its `visibility` parameter matches the visibility the user
-   confirmed: `public` for a public exercise, `private` for a private one.
+`SOURCE_OWNER` is normally the authenticated personal login; an existing organizational source is also
+supported. Do not silently substitute the recommended `skills` destination for the chosen organization.
+Await the same-ID destination confirmation and perform the post-transfer checks. Keep the approved
+visibility. Do not route an existing source through repository creation again; content fixes still
+follow the approved bootstrap/review loop.
 
-### Path B: transfer between organizations
+### Path C: legacy private skills repository
 
-Pre-checks before transferring:
+Verify read-only that the existing repository is actually owned by `skills` and private. Run only the
+finalize questions: review sign-off/evidence, badge and toolkit verification, maintainer/DRI, settings
+handoff and unresolved risks. Do not create, transfer, push, edit content, change visibility or run bootstrap.
+Report missing settings for maintainers rather than applying them. If public, stop: this legacy path does
+not authorize a visibility change. Keep the repository private; maintainers own any later public release.
 
-- You are an owner or admin of the source repository and can create repositories in the destination org.
-- No repository with the same name already exists in the destination org.
-- Record the current workflow enablement state so you can restore it after transfer.
-- Warn the user that the old `owner/repo` URL will redirect, but forks, stars, and existing copies keep
-  pointing at the redirect.
+### Path D: make the existing repository public in place
 
-Transfer:
+1. Resolve the existing repository URL, immutable ID, owner/name, reviewed commit and visibility.
+   The owner/name must stay unchanged. Require source admin access and permission under the owner's
+   visibility policy. For a `skills` source, use C; **never make a skills repository public**.
+   If already public, report that fact and offer readiness notes without repeating a visibility mutation.
+   Local-only content returns to bootstrap, not a new-repository branch in publish.
+2. Explain the exposure of content, Git history and repository-associated information such as issues,
+   releases and workflow logs/artifacts. Review those surfaces for material not approved for public
+   release; do not print secret values. Stop if public-readiness checks are incomplete. Making the
+   repository private again cannot undo copies or prior public exposure.
+3. Obtain explicit authorization naming `OWNER/REPO` and the **private-to-public** change, separately
+   from review sign-off or approval to transfer. If the user keeps it private, stop with readiness notes.
+4. With authorized preparation scope, disable Actions before pushing any preparation commit, apply
+   author-level settings, and set badge `visibility=public` while preserving `template_owner` and
+   `template_name`. Disable all source-template workflows before re-enabling Actions and verify each
+   remains disabled. If release is abandoned, report the badge mismatch and seek approval to restore it.
+5. Reconfirm the repository ID, current private visibility and release approval immediately before:
 
-> ![Static Badge](https://img.shields.io/badge/Terminal-text?logo=gnometerminal&labelColor=0969da&color=ddf4ff)
->
-> ```bash
-> gh api -X POST repos/SOURCE_ORG/REPO/transfer -f new_owner=DEST_ORG
-> gh repo view DEST_ORG/REPO --json name,owner,isTemplate,visibility
-> ```
+   ```bash
+   gh repo edit OWNER/REPO --visibility public --accept-visibility-change-consequences
+   ```
 
-Post-transfer fixes, all of which are commonly missed:
+   **No transfer, repository creation or initial push occurs in this path.** On an uncertain result,
+   inspect the same repository read-only; do not blindly retry or attempt an automatic rollback.
+6. Verify the same repository ID/owner/name is now public, the approved commit remains in place, the
+   template flag is set, all workflows remain disabled, and the badge uses the unchanged owner/name
+   with `visibility=public`. Re-check toolkit pins and report settings affected by the visibility change,
+   including Actions/access/rulesets. Report gaps rather than claiming release is complete.
 
-1. Update the README Copy Exercise badge `template_owner` and `template_name` to the new owner. This is the
-   single most common breakage after a transfer.
-2. Re-verify the template flag survived the transfer; re-apply with
-   `gh api -X PATCH repos/DEST_ORG/REPO -F is_template=true` if needed.
-3. Re-verify Actions are enabled and that only `Step 0` is enabled.
-4. Re-check any absolute links, badges, or `uses:` references that name the old owner.
-5. Re-check repository secrets, variables, and branch protection; these do not always carry over.
-6. Confirm the destination org's Actions policy allows the actions this exercise uses
-   (`actions/checkout`, `skills/exercise-toolkit`, `skills/action-keyphrase-checker` when used, `GrantBirki/comment`,
-   `peter-evans/find-comment`).
+### Post-transfer checks
+
+1. Verify actual owner/name, immutable repository ID and intended visibility. The `skills` path must
+   remain PRIVATE; stop and escalate any unexpected state.
+2. Re-read the destination README: canonical Copy Exercise image, destination `template_owner`, unchanged
+   `template_name`, correct learner copy name and visibility. Do not assume the pre-transfer edit arrived.
+3. Re-verify `is_template`; if transfer lost it, re-apply only with the authorized settings scope, otherwise
+   report a maintainer action. Verify Actions enabled and **all workflows disabled**.
+4. Re-check every toolkit `uses:` and checkout pin for one verified release tag; verify the tag exists.
+   No mixed or unpinned refs. Re-check old-owner absolute links, badges and action references.
+5. Re-check secrets, variables, branch protection/rulesets and organization access without displaying secret
+   values; report inaccessible checks as unverified. These may not carry over as expected.
+6. Confirm destination Actions policy permits `actions/checkout`, `skills/exercise-toolkit`,
+   `skills/action-keyphrase-checker` when used, `GrantBirki/comment`, and `peter-evans/find-comment`,
+   plus any explicitly recorded exception.
+7. Provide the maintainer handoff. Do not make a post-transfer content commit on the `skills` path.
+
+For all paths, disabled-workflow verification uses every page of the workflow list, not just its default
+page. Read each workflow's API `state`; disabled means `disabled_manually`, not merely a skipped run.
 
 ### Failure handling
 
@@ -150,12 +203,16 @@ manual recovery path. Do not retry destructive operations or work around a permi
   in the `github-skills-bootstrap` skill.
 - Every `skills/exercise-toolkit` reference uses the same pinned release tag.
 - Workflows use least-privilege permissions and have clear trigger behavior.
-- The start workflow has a real first-run trigger, or the README explicitly documents a manual start.
-- Exercise workflows are disabled by default and only run as the learner progresses through the exercise.
+- The start workflow keeps `push` enabled with the `is_template` guard and the start paths filter.
+- All source-template workflows are disabled, including Step 0; learner copies initialize independently.
+- Grading obeys the allowlist or exact recorded user-approved exceptions; review discloses every exception.
+- At most 5 steps and one issue, an easy first step, and a 30-60 minute target.
 - Validation evidence is available: tests, dry run, or documented manual checks.
 - Reset/retry behavior is documented and safe for repeated learners.
 - No source content contains repository-specific absolute URLs unless required.
-- Exercise images are stored in `.github/images` and referenced with relative paths.
+- Exercise-specific images are stored in `.github/images` and use relative paths. Canonical badges and
+  supplied review artwork follow the
+  [contract's image exceptions](../github-skills-bootstrap/references/exercise-template-contract.md#images-and-callouts).
 - `[!NOTE]`, `[!IMPORTANT]`, and `[!TIP]` callouts are left-justified (no indentation) when they are not
   part of a list. Inside an activity's numbered list, a callout is indented three spaces under its item.
 - License, attribution, and contribution notes are present where needed.

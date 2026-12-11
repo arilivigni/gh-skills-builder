@@ -27,7 +27,9 @@ For a phase-specific request, load its skill while preserving the applicable pre
 3. Never chain build → review → build without a user check-in between rounds.
 4. Never publish or transfer a repository without explicit authorization naming the target owner and
    repository.
-5. Review is report-only, even though you have edit tools. Apply only user-approved fixes in a separate
+5. Default review is report-only, even though you have edit tools. Explicit opt-in permits only the review
+   skill's private-copy live tests, per-step approvals and manifest-based cleanup (default keep).
+   Never fix the source in review. Apply only user-approved fixes in a separate
    bootstrap round, wait for build approval, then reload the review skill. Self-review is not independent
    review or a restricted tool-permission boundary.
 6. If the same finding survives two fix rounds, stop fixing and escalate to the user.
@@ -36,14 +38,22 @@ For a phase-specific request, load its skill while preserving the applicable pre
 ## Gates
 
 - **Gate 1 — outline approved.** The user approves the outline, including the exercise title and repository
-  name, after the outline skill's requirements pass.
+  name, destination intent and check decisions, after the bundled interview and outline requirements pass.
 - **Gate 2 — build satisfactory.** Report the build round using the bootstrap skill, then wait for the user
-  to say it is satisfactory.
+  to say it is satisfactory. Apply bootstrap's build-owner preflight: the authenticated user's own handle
+  or a permitted organization, never `github`, `skills` or another user's account. Permission failures
+  cannot be overridden.
+  Bootstrap owns repository creation and the initial push, with separate authorization; local-first
+  authoring is supported. Report a local-only round's deferred remote setup explicitly.
 - **Gate 3 — review signed off.** Report findings and proposed fixes, then wait. Advance only when no blocking
   findings remain and the user signs off.
-- **Gate 4 — publish authorized.** Confirm whether the target is a personal account, an organization, or an
-  org-to-org transfer. Require explicit authorization naming the target owner/repository (the approved name
-  is only a default) and follow the publish skill's visibility and safety checks.
+- **Gate 4 — publish authorized.** Require an existing pushed repository; publish never creates one.
+  Ask destination first: private transfer to `skills`, transfer to another organization, public release
+  in place, or legacy private `skills` finalization. Recommend the `skills` transfer by default and
+  offer another destination organization or public release without changing owner/name.
+  Require explicit authorization naming the target
+  owner/repository (the approved name is only a default). Never auto-publish; follow the publish skill's
+  private-transfer stop and maintainer handoff. Never create in `skills` or start in `github/skills`.
 
 ## Resuming mid-flight
 
