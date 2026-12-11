@@ -119,7 +119,9 @@ tag its type by where the learner types it. Bootstrap renders it as a badge-led 
 
 ## Formatting conventions
 
-- Any image added for the exercise should be stored in `.github/images` and referenced with a relative path.
+- Exercise-specific images belong in `.github/images` and use relative paths. Canonical badges and
+  supplied review artwork follow the
+  [contract's image exceptions](../github-skills-bootstrap/references/exercise-template-contract.md#images-and-callouts).
 - Keep GitHub callouts left-justified (no indentation) when using `[!NOTE]`, `[!IMPORTANT]`, or `[!TIP]`
   outside a list. Inside an activity's numbered list, indent a callout three spaces under its item.
 - Use this exact style:

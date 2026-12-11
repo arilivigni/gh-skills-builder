@@ -99,6 +99,30 @@ class ContentPolicyTests(unittest.TestCase):
                 validator.check_lifecycle_policy()
                 self.assert_failure("publish must not contain repository creation commands")
 
+    def test_image_policy_preserves_canonical_exceptions(self):
+        for relative in (
+            "skills/github-skills-review/SKILL.md",
+            "skills/github-skills-review/references/review-checklist.md",
+            str(validator.CONTRACT),
+        ):
+            with self.subTest(relative=relative):
+                path = self.root / relative
+                original = path.read_text()
+                self.mutate(relative, "Canonical badges are exceptions", "All images follow the same rules")
+                validator.failures.clear()
+                validator.check_lifecycle_policy()
+                self.assert_failure("canonical badges are exceptions")
+                path.write_text(original)
+
+    def test_default_branch_alignment_required_before_push(self):
+        self.mutate(
+            "skills/github-skills-bootstrap/references/repository-setup.md",
+            "including default-branch alignment",
+            "without checking branch references",
+        )
+        validator.check_lifecycle_policy()
+        self.assert_failure("including default-branch alignment")
+
     def test_bootstrap_cannot_upload_before_actions_protection(self):
         path = self.root / "skills/github-skills-bootstrap/references/repository-setup.md"
         original = path.read_text()

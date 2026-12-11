@@ -48,6 +48,10 @@ Recommend **private** authoring and obtain explicit visibility approval before c
 explicitly chooses public creation, explain that the initial push exposes content and history immediately;
 it is not a later private-to-public release. Never change an existing repository's visibility here.
 Confirm creation and push separately from design approval; neither authorizes transfer or later release.
+Record the approved default branch as well. The workflow skeletons assume `main`; if the exercise uses
+another default, align trigger branch filters, exercise checkout refs and initialization guards with
+that branch before pushing. Keep toolkit checkout refs pinned to their release tag. Do not silently
+rename a branch or change the repository's default to make the skeletons fit.
 
 ## Create or reuse the target
 
@@ -78,7 +82,8 @@ Confirm creation and push separately from design approval; neither authorizes tr
    Keep the start workflow's `push` event and `is_template` guard intact; source protection is a
    repository setting, not a reason to break the learner-copy start event.
 5. Set the README badge to the actual build owner/name and approved visibility. Finish the local build
-   and content checks. Review the exact files and history to push, excluding credentials, temporary
+   and content checks, including default-branch alignment. If the branch references do not match or
+   cannot be verified, do not push. Review the exact files and history to push, excluding credentials, temporary
    artifacts and unrelated work. Obtain approval for the commit/branch and any required Git setup.
    Initialize Git only in the confirmed exercise directory when it is not already in a repository.
 6. Connect the approved remote without replacing unrelated remotes. Verify its URL resolves to the same

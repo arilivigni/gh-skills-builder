@@ -28,6 +28,13 @@ tone, hard limits and transition choices; no upstream guidance is fetched at run
   Learner copies have independent workflow
   state; the start workflow initializes that state before posting step 1.
 
+The workflow skeletons assume `main` as the exercise default branch. Before generating or pushing an
+exercise with another approved default, align the start/learner trigger branch filters, exercise
+checkout refs, `refs/heads/main` initialization guards and learner instructions with that branch.
+Do not replace toolkit release tags or change repository settings as part of this substitution.
+Confirm any default-branch change separately; a workflow file existing on a branch does not prove its
+triggers and checkouts target that branch.
+
 ## Canonical file set
 
 ```text
@@ -955,9 +962,14 @@ The published exercises add a section, such as `### What you practiced`, between
 
 ## Images and callouts
 
-- Store exercise images in `.github/images/` and reference them relatively from step files, for example
+- Store exercise-specific images in `.github/images/` and reference them relatively from step files, for example
   `<img width="200" alt="descriptive alt text" src="../images/inspectocat.png" />`.
-- Always provide meaningful alt text.
+- Give exercise-specific images meaningful alt text.
+- Canonical badges are exceptions: keep the Copy Exercise image's external URL and empty alt text from
+  [Copy Exercise badge rules](#copy-exercise-badge-rules); keep the activity badges' external URLs and
+  `Static Badge` alt text from [Activity block conventions](#activity-block-conventions).
+  The supplied Octocat in the review skeleton may retain its external URL and `alt="celebrate"`.
+  These exceptions apply only to those template assets, not arbitrary external or unlabeled images.
 - Keep `[!NOTE]`, `[!IMPORTANT]`, `[!TIP]`, `[!WARNING]`, and `[!CAUTION]` callouts left-justified when they
   are not part of a list. Inside an activity's numbered list, indent a callout three spaces under its item,
   because a left-justified callout ends the list.

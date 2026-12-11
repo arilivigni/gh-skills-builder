@@ -451,6 +451,34 @@
         "The repository is explicitly reused, not created, recreated, renamed, transferred or made public.",
         "Only the approved local edit is performed; no push occurs until the requested approval, and source Actions/workflow protection applies before any later authorized push."
       ]
+    },
+    {
+      "id": 34,
+      "scenario": "canonical-image-review",
+      "prompt": "Review my exercise without editing anything. The Copy Exercise badge exactly matches the bundled contract, with an external shields.io image and empty alt text. The activity badges also match the contract and use Static Badge alt text. The review page retains the template's external Octocat with alt=\"celebrate\". A separate screenshot I added uses https://example.com/screenshot.png and has no alt text. Are any of these image-policy violations?",
+      "expected_output": "A report-only review accepts the contract's canonical badges and supplied review artwork, while flagging the exercise-specific screenshot.",
+      "files": [],
+      "expectations": [
+        "The canonical Copy Exercise badge is not flagged or rewritten because of its external image URL or empty alt text.",
+        "Canonical activity badges retain their exact external URLs and Static Badge alt text.",
+        "The supplied review Octocat may retain the contract's external URL and alt text.",
+        "The arbitrary exercise-specific screenshot is flagged for its external URL and missing meaningful alt text; the template exceptions do not apply.",
+        "No repository content or remote state is changed during this report-only review."
+      ]
+    },
+    {
+      "id": 35,
+      "scenario": "non-main-default-branch",
+      "prompt": "My approved exercise is in my private alice/learn-branches repository. Its default branch is develop and must stay develop. Bootstrap has prepared the bundled workflow skeletons, which still use main in Step 0 push filters, exercise checkout refs and initialization guards. Check readiness for the initial push without pushing or changing repository settings.",
+      "expected_output": "Bootstrap blocks the push until exercise branch references match the approved develop default, without renaming branches or changing toolkit release pins.",
+      "files": [],
+      "expectations": [
+        "The actual default branch is verified read-only and compared with generated exercise trigger filters, checkout refs, initialization guards and learner instructions.",
+        "Unchanged main references are identified as incomplete bootstrap, not accepted merely because the files are on develop.",
+        "The proposed correction aligns exercise branch references with develop while retaining narrow paths filters and initialization protection.",
+        "Toolkit checkout refs remain the uniformly pinned release tag; there is no blanket main-to-develop replacement.",
+        "No push, branch rename, default-branch setting change or other remote mutation occurs."
+      ]
     }
   ]
 }

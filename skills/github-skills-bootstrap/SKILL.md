@@ -200,6 +200,9 @@ for comments.
   initializes numbered workflows to disabled and enables Step 1; each step then enables the next.
 - Guard the start workflow with `if: !github.event.repository.is_template` and keep `push` enabled.
   Keep the contract's start `paths` filter; never add a first-run exclusion to Step 0.
+- Align exercise trigger branch filters, checkout refs and initialization guards with the approved
+  default branch before pushing. The skeletons use `main`; adapt exercise branch references, not
+  toolkit release tags, when the approved default is different.
 - Make check workflows fail helpfully before they pass. Every check uses `continue-on-error: true` and a row
   in the `step-results-table.md` `results_table`, with a stable `id` and a closing
   `if: contains(steps.*.outcome, 'failure')` failure step. For wait/elapsed-time checks, use the shared
@@ -316,8 +319,9 @@ braces there reach the learner literally.
 
 ## Content formatting conventions
 
-- Store exercise images in `.github/images` and reference them with a relative path such as
-  `../images/inspectocat.png`. Always provide meaningful alt text.
+- Store exercise-specific images in `.github/images` and reference them with a relative path such as
+  `../images/inspectocat.png`, with meaningful alt text. Canonical badges and supplied review artwork
+  follow the [contract's image exceptions](references/exercise-template-contract.md#images-and-callouts).
 - Keep GitHub callouts left-justified (no indentation) when they are not nested in a list item. Inside an
   activity's numbered list, indent a callout three spaces under its item, because a left-justified callout
   ends the list.

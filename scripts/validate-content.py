@@ -677,6 +677,13 @@ def check_lifecycle_policy() -> None:
             "nothing is added to the exercise repository", "missing tools are skipped",
             "references/testing-guide.md", "references/review-checklist.md",
             "local-only", "review never creates the source repository",
+            "canonical badges are exceptions", "external url and empty alt text",
+            "do not flag these documented forms", "approved default branch",
+        ),
+        "skills/github-skills-review/references/review-checklist.md": (
+            "exercise-specific images", "canonical badges are exceptions",
+            "external url and empty alt text", "static badge",
+            "do not apply these exceptions to arbitrary images", "approved default branch",
         ),
         "skills/github-skills-publish/SKILL.md": (
             "ask destination first", "path a: contribute to skills by private transfer",
@@ -713,7 +720,8 @@ def check_lifecycle_policy() -> None:
             "before any push", "enabled=false", "is_template=true", "do not push",
             "same recorded repository id", "never force-push", "all workflows",
             "empty list is not proof of success", "leave actions disabled", "disabled_manually",
-            "default branch",
+            "approved default branch", "including default-branch alignment",
+            "cannot be verified, do not push", "do not silently rename a branch",
             "own handle or a permitted organization", "explicitly selected",
             "gh api users/owner --jq .type", "case-insensitively",
             "viewercancreaterepositories=true", "false or unknown",
@@ -751,6 +759,10 @@ def check_lifecycle_policy() -> None:
         "skills/github-skills-outline/references/outline-quality-rubric.md",
     ):
         requirements[relative] = ("own handle or a permitted organization",)
+    requirements[str(CONTRACT)] += (
+        "canonical badges are exceptions", "external url and empty alt text",
+        "workflow skeletons assume main", "another approved default",
+    )
     for relative, phrases in requirements.items():
         content = required_text(relative, "policy")
         text = re.sub(r"\s+", " ", content.replace("`", "").replace("*", "")).lower()
@@ -1159,7 +1171,8 @@ def check_policy_evals() -> None:
                 "bootstrap-local-first", "bootstrap-remote-first", "publish-local-only",
                 "public-in-place", "skills-public-refusal", "bootstrap-organization",
                 "organization-permission-refusal", "other-user-owner-refusal",
-                "organization-skills-transfer", "bootstrap-existing-organization", "organization-review"}
+                "organization-skills-transfer", "bootstrap-existing-organization", "organization-review",
+                "canonical-image-review", "non-main-default-branch"}
     if not isinstance(evals, list) or any(not isinstance(case, dict) for case in evals):
         fail("evals", "evals must be a list of objects")
         return

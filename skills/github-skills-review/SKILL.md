@@ -144,6 +144,9 @@ Every step follows the contract's Step and activity rules, so learners meet the 
   on `main` use narrow `paths` and the `github.event.created` initialization guard. A first legitimate PR
   or normal push must not be skipped because its workflow has no previous run; reject
   `github.run_number != 1`. Never put the branch-creation exclusion on Step 0.
+- Exercise branch filters, checkout refs and initialization guards match the approved default branch.
+  The skeletons use `main`; do not accept those literals unchanged when the exercise uses another
+  default. Toolkit checkout refs remain pinned release tags, not exercise branch names.
 - No placeholder text remains in `README.md` or `.github/`: not only `replace-me`, but bare skeleton tokens
   (`OWNER`, `REPO`, `ORG`, `TITLE`, `FEATURE`, `VISIBILITY`) and bracketed slots such as `[Step name]`.
 - `### How to start this exercise` contains exactly one Copy Exercise badge, copied from the
@@ -201,8 +204,11 @@ Every step follows the contract's Step and activity rules, so learners meet the 
 
 ### Accessibility and maintainability
 
-- Images have useful alt text.
-- Images are stored in `.github/images` and referenced with relative paths.
+- Exercise-specific images have useful alt text, are stored in `.github/images` and use relative paths.
+- Canonical badges are exceptions: the Copy Exercise image keeps its external URL and empty alt text;
+  activity badges keep their external URLs and `Static Badge` alt text. The template's supplied review
+  artwork may keep its external URL and alt text. Do not flag these documented forms as image-policy
+  violations or exempt arbitrary images. See the contract's Images and callouts section.
 - Links are descriptive.
 - Markdown is readable in GitHub.
 - Repeated logic is shared or documented.

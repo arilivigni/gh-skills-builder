@@ -36,7 +36,9 @@ This is a selected snapshot; the local template contract and check policy resolv
   indented emoji blockquote (`> 💡 **Tip:** ...`, `> ❕ **Important:** ...`, `> ⚠️ **Warning:** ...`)
   when the renderer cannot display a nested alert; never restart the list at column zero.
 - Give each activity its own collapsible recovery block. Use a longer collapsible tip for detailed help.
-- Images live in `.github/images`, use relative paths, descriptive alt text and a size attribute.
+- Exercise-specific images live in `.github/images`, use relative paths, descriptive alt text and a size
+  attribute. Canonical badges and supplied review artwork follow the
+  [contract's image exceptions](exercise-template-contract.md#images-and-callouts).
 - Keep diagrams editable (Mermaid or `.drawio.svg`), not screenshots of diagrams.
 - When a posting step passes `vars:`, wrap literal Actions `${{ ... }}` in `{% raw %}` / `{% endraw %}`.
   Without `vars:`, raw tags display literally; follow the contract's template-variable rules.
@@ -57,6 +59,8 @@ and a normal push remain eligible even if that workflow has never run before. Ne
 Use the toolkit's single-issue discovery and enable/disable chain for step state. Do not put the branch
 creation guard on Step 0: it deliberately keeps `push` enabled with
 `if: !github.event.repository.is_template` and the contract's start paths.
+The skeletons assume `main`. For another approved default branch, align the exercise trigger filters,
+checkout refs, initialization guards and learner instructions before pushing; keep toolkit refs pinned.
 
 ## Transition table
 
