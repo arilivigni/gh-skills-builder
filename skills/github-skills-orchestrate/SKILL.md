@@ -64,6 +64,10 @@ moving on, confirm:
 - every step has exactly one Theory block with real content and one or more Activity blocks, numbered when
   there are several, each with its own troubleshooting tips,
 - every step has an Actions Trigger and a Grading-Check decision,
+- the full bundled [interview protocol](references/interview-protocol.md) was used, destination intent is
+  recorded, and the selected build owner is recorded separately from any future transfer destination,
+- the outline obeys at most 5 steps, a single issue, a 30-60 minute target and an easy first step;
+  unsupported checks are UNGRADED or exact recorded user-approved exceptions,
 - the file map names real files aligned by number,
 - the approved outline's storage location is recorded; bootstrap saves it to `.github/exercise-outline.md`
   as its first action.
@@ -72,10 +76,17 @@ moving on, confirm:
 
 Load `github-skills-bootstrap` against the approved outline. Follow its template-contract,
 toolkit-version, and completion requirements before reporting the build.
+The build-owner preflight comes before any file writes: allow the authenticated user's own handle or
+a permitted organization, never `github`, `skills` or another user's account. Verify the relevant
+creation or existing-repository permissions; an approval gate cannot bypass a permission failure.
+Bootstrap owns remote creation and the initial push, with explicit target/visibility and push approval.
+Support local-first content followed by remote creation/push in this phase, or an explicitly local-only
+round whose remote setup is deferred. Outline approval alone never authorizes remote mutations.
 
 At the end of **every** build round, stop and report:
 
 - files created or changed in this round,
+- local-only or remote-backed state, verified repository URL/ID, pushed commit and any deferred setup,
 - which steps are graded and what each check asserts,
 - decisions made on the user's behalf,
 - what to look at first,
@@ -85,13 +96,14 @@ Then ask for approval or change requests. Gate 2 passes when the user says the b
 
 ## Phase 3: Review and fix
 
-Load `github-skills-review`. Review is report-only: do not edit files, apply fixes, or change
-repository or remote state in this phase, even when tools permit it. This is a behavioral boundary, not
-restricted tool access or an independent review of the coordinator's own work.
+Load `github-skills-review`. Default review is report-only: no file fixes or remote mutations.
+Only explicit opt-in permits a live test in a throwaway private personal copy, with separate approval
+before each step's actions and manifest-based cleanup (default keep). Never mutate the source exercise
+in review. This is a behavioral boundary, not restricted tools or independent review of your own work.
 
 At the end of **every** review round, stop and report:
 
-- blocking findings, important findings, and nice-to-improve findings,
+- BLOCKING, IMPORTANT, and ADVISORY findings, plus recorded check exceptions,
 - the proposed fix for each finding,
 - anything that could not be verified without running the exercise.
 
@@ -112,13 +124,24 @@ release notes.
 
 Gate 4 passes only when the user explicitly authorizes the action and names the target. Propose the
 approved repository name as the default target, but do not treat the Gate 1 name approval as publish
-authorization. Confirm which path applies:
+authorization. Require the existing remote repository and reviewed pushed commit; if local-only, return
+to bootstrap for authorized remote setup, then review. Publish never creates a repository or performs
+the initial push. Confirm which path applies:
 
-- publish to a personal account,
-- publish to an organization,
-- transfer from one organization to another.
+- contribute to `skills`: private transfer from the authorized personal or organizational source,
+  unchanged name, badge rewritten before transfer, settings applied first, and a stop at private for
+  maintainer handoff,
+- transfer the existing repository to another organization, including an existing org-to-org transfer,
+- make the existing private repository public in place, without changing its owner/name (not in `skills`),
+- legacy already-private `skills` repository: finalize questions only, no mutations.
 
-Then follow the safety sequence in the publish skill.
+Ask destination first, then follow that path's safety sequence. Never create in `skills` or start in
+`github/skills`. Gate 4 authorizes only the named operations; never auto-publish or make a `skills`
+repository public.
+Recommend private transfer to the GitHub `skills` organization by default unless a destination is already
+chosen. Explicitly offer another destination organization for transfer of the existing repository, or
+public release where it currently resides. Keeping it private without transfer is also valid.
+A recommendation is not authorization; public exposure requires a separate explicit decision.
 
 ## Resuming mid-flight
 
@@ -128,6 +151,7 @@ If the user asks what is next on an existing exercise, determine the current pha
 | --- | --- |
 | No outline recorded (no `.github/exercise-outline.md` or other recorded outline) | Phase 1 |
 | Outline approved, no `.github/steps/` content | Phase 2 |
+| Local content only, with remote creation/initial push still pending | Phase 2 for authorized remote setup |
 | Steps and workflows exist | Phase 3 |
 | Steps and workflows exist **and** a recorded review sign-off exists | Phase 4 |
 

@@ -9,15 +9,48 @@ Use these instructions when working in a repository that implements a self-paced
 ## Exercise model
 
 - Design for one clear learner outcome per exercise.
-- Keep the learner journey issue-driven whenever possible: start issue, step comments, validation feedback, and completion.
+- Use at most 5 steps, a single issue, a 30-60 minute target and an easy first success.
+- Keep the learner journey issue-driven: one start issue, step comments, validation feedback and completion.
 - Every learner action should have visible feedback and a recoverable next step.
 - Prefer small, verifiable steps over long open-ended tasks.
-- Validation should check behavior or repository state, not merely whether files changed.
+- Use only allowlisted grading actions: toolkit `file-exists`, `wait-for-workflow`,
+  `repository-elapsed-time`, and `skills/action-keyphrase-checker`. State what they actually prove.
+- Unsupported assertions are UNGRADED / None unless an exact user-approved exception is recorded in the
+  outline. Never invent custom grading scripts or hide them in local actions/event filters.
+
+## Lifecycle boundaries
+
+- Bootstrap checks `gh api user --jq .login` and the selected repository owner before writing. Allow the
+  authenticated user's own handle or a permitted organization with explicit target approval. Verify
+  organization creation permission for new targets and admin/push permission for existing ones; stop on
+  false/unknown permissions. Refuse `github`, `skills` and another user's account. For remote-less content,
+  confirm the exact personal or organization target before writing.
+- Bootstrap owns repository creation and the initial push, with explicit target, visibility and push
+  authorization. Local-first authoring may be followed by remote creation/push in bootstrap; an explicit
+  local-only request defers that setup, not its ownership to publish. Disable Actions before pushing.
+- Use the plugin's bundled interview protocol; facts are looked up, decisions are numbered questions with
+  recommendations that "yes" accepts. No personal interview skill is required.
+- Publish never creates a repository or performs the initial push. Ask destination first: private transfer
+  to `skills`, transfer to another organization, private-to-public release where the existing repository
+  resides, or legacy already-private `skills` finalization. Never create in `skills` or start in `github/skills`.
+- Recommend private transfer of the existing repository to the GitHub `skills` organization by default;
+  offer another destination organization or public release in place. Keeping it private without transfer
+  is also valid. Never treat the default recommendation as authorization.
+- Public release needs explicit approval of the private-to-public change and exposure review of content,
+  history and repository-associated data. Preserve owner/name. Never make a `skills` repository public.
+- For `skills`, verify repository-creation permission, prepare settings and badge before transfer, keep the
+  name unchanged, re-check template/workflow/badge/toolkit state afterward and stop at private.
+- Default review is report-only. Live testing is opt-in in a private personal throwaway copy, with per-step
+  action consent, a manifest of created artifacts, and an explicit cleanup prompt defaulting to keep.
+  Never delete the exercise repository or anything the run did not create.
+- Lint/spell configs stay in the plugin references. Use installed tools with CLI config flags; missing
+  tools are skipped. Do not copy configs or install dependencies in repositories learners copy.
 
 ## Repository conventions
 
 - Keep learner-facing Markdown in predictable locations such as `.github/steps/`, `.github/markdown-templates/`, or `docs/`.
-- Keep automation in `.github/workflows/` and reusable local actions in `.github/actions/`.
+- Keep exercise automation inline in `.github/workflows/`; use toolkit start/find/finish reusable
+  workflows. No local grading actions except exact recorded user-approved exceptions.
 - Document the exercise goal, audience, estimated duration, prerequisites, and reset/retry behavior in `README.md`.
 - Include a maintainer-facing test or validation guide for checking the exercise before release.
 - Keep step and workflow naming aligned (`N-step.md`, `N-step.yml`, workflow name `Step N`) unless the repository already uses a different consistent convention.
@@ -60,9 +93,21 @@ Use these instructions when working in a repository that implements a self-paced
 - Prefer step workflow shape: `find_exercise`, optional `check_step_work`, then `post_next_step_content`.
 - If a grading job exists, gate transition on it and return actionable feedback on failure. Every check uses
   `continue-on-error: true` with a matching `results_table` row, and the job closes with
-  `if: contains(steps.*.outcome, 'failure')`.
-- Only `Step 0` is enabled on a fresh copy. Each intermediate step disables itself and enables the next; the
-  final step only disables itself.
+  `if: contains(steps.*.outcome, 'failure')` and `exit 1`. Use START/END practical-check markers and the
+  toolkit's `step-results-table.md`, with `GrantBirki/comment` for feedback.
+- For wait-for-workflow and elapsed-time checks, use action-specific output predicates in results rows
+  and negate those same predicates in the final failure condition. A polling action's success does not
+  prove the learner workflow succeeded; inspect `outputs.conclusion`. Age checks use numeric
+  `outputs.minutes` against the approved limit, guarded against missing outputs.
+- All source-template workflows are disabled before publishing. In learner copies Step 0 initializes
+  workflow state, then each intermediate step disables itself and enables the next; the final only disables itself.
+- Keep start `push` enabled and `if: !github.event.repository.is_template`. Use the contract's start paths.
+  Push-based learner steps on `main` require narrow `paths` and the contract's `github.event.created`
+  initialization guard. Never use `github.run_number != 1`: the first run may be a legitimate learner
+  action. Never apply the branch-creation exclusion to Step 0.
+- Use present tense, "repository" instead of "repo", and friendly, casual, active feedback. Official
+  learning references only: docs.github.com, learn.github.com, github.blog/changelog and GitHub Blog,
+  and code.visualstudio.com/docs.
 
 ## Activity block conventions
 
@@ -135,3 +180,11 @@ Before considering an exercise ready, verify:
 - Images, links, and code snippets render correctly in GitHub.
 - The README Copy Exercise badge uses the correct `template_owner` and `template_name`, and the README ends
   with the `&copy;` footer.
+- A final learner-role sanity pass identifies unstated assumptions and places a learner might give up.
+
+Severity: **BLOCKING** for unapproved custom checks, mixed/unpinned toolkit refs, an unapproved/prohibited
+build owner or failed permission checks before publish, or a wrong Copy Exercise owner. A permitted
+organization is not a blocking finding merely because it differs from the authenticated login.
+**IMPORTANT** for more than 5 steps/one issue, a difficult
+first step, tone/format violations or missing settings. **ADVISORY** for lint/spell results and duration
+outside 30-60 minutes. Approved exceptions remain disclosed, not silently waived.

@@ -19,7 +19,9 @@ import json
 import re
 import sys
 import textwrap
+from datetime import date
 from pathlib import Path
+from urllib.parse import urlparse
 
 ROOT = Path(__file__).resolve().parent.parent
 AGENT_PLUGIN_SCHEMA = "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json"
@@ -43,6 +45,28 @@ COPY_EXERCISE_IMAGE = "https://img.shields.io/badge/Copy%20Exercise-%E2%86%92-1f
 MONA_LINE = "1. Wait a moment for Mona to check your work, provide feedback, and share the next lesson."
 
 CONTRACT = Path("skills/github-skills-bootstrap/references/exercise-template-contract.md")
+SNAPSHOT = Path("skills/github-skills-orchestrate/references/exercise-creator-snapshot.json")
+CHECK_ACTIONS = {
+    "skills/exercise-toolkit/actions/file-exists",
+    "skills/exercise-toolkit/actions/wait-for-workflow",
+    "skills/exercise-toolkit/actions/repository-elapsed-time",
+    "skills/action-keyphrase-checker",
+}
+INFRASTRUCTURE_ACTIONS = {"actions/checkout", "GrantBirki/comment", "peter-evans/find-comment"}
+TOOLKIT_WORKFLOWS = {"start-exercise.yml", "find-exercise-issue.yml", "finish-exercise.yml"}
+INITIALIZATION_GUARD = (
+    "github.event_name != 'push' || github.ref != 'refs/heads/main' || !github.event.created"
+)
+SNAPSHOT_FILES = {
+    "skills/github-skills-outline/references/exercise-outline-template.md",
+    "skills/github-skills-outline/references/outline-quality-rubric.md",
+    "skills/github-skills-bootstrap/references/exercise-authoring.md",
+    "skills/github-skills-review/references/review-checklist.md",
+    "skills/github-skills-review/references/testing-guide.md",
+    "skills/github-skills-publish/references/repository-settings.md",
+    *(f"skills/github-skills-review/references/{name}.json"
+      for name in ("markdownlint", "cspell", "prettier")),
+}
 
 # Skill names before 3.0, mapped to their replacements.
 RENAMED_SKILLS = {
@@ -70,6 +94,17 @@ def markdown_files() -> list[Path]:
 
 def read(path: Path) -> str:
     return path.read_text(encoding="utf-8")
+
+
+def required_text(relative: str | Path, check: str) -> str:
+    path = ROOT / relative
+    if not contained_component(path, check):
+        return ""
+    try:
+        return read(path)
+    except OSError as error:
+        fail(check, f"cannot read {relative}: {error}")
+        return ""
 
 
 def contained_component(path: Path, check: str) -> bool:
@@ -592,6 +627,567 @@ def check_skeleton_slots() -> None:
                     )
 
 
+def check_version_consistency() -> None:
+    try:
+        version = json.loads(read(ROOT / "plugin.json"))["version"]
+        evals = json.loads(read(ROOT / "evals/evals.json"))
+        readme = read(ROOT / "README.md")
+    except (OSError, ValueError, KeyError, TypeError) as error:
+        fail("version", f"cannot read version metadata: {error}")
+        return
+    if not isinstance(version, str) or not re.fullmatch(r"\d+\.\d+\.\d+", version):
+        fail("version", "plugin version must be X.Y.Z")
+        return
+    if f"Current plugin version: **{version}**" not in readme:
+        fail("version", "README current plugin version must match plugin.json")
+    if f"## Behaviour changes in {version}" not in readme:
+        fail("version", "README behaviour changes heading must match plugin.json")
+    if not isinstance(evals, dict) or evals.get("plugin_version") != version:
+        fail("version", "evals plugin_version must match plugin.json")
+
+
+def check_lifecycle_policy() -> None:
+    """Guard policy clauses and their shared references; evals cover semantic adherence."""
+    requirements = {
+        "skills/github-skills-outline/SKILL.md": (
+            "interview-protocol.md", "exercise-outline-template.md", "outline-quality-rubric.md",
+            "check-policy.md", "at most 5 steps", "a single issue", "30-60 minute",
+            "first step easy", "ungraded", "user-approved exception", "private transfer",
+            "own handle or a permitted organization",
+        ),
+        "skills/github-skills-bootstrap/SKILL.md": (
+            "gh api user --jq .login", "own handle or a permitted organization",
+            "build-owner preflight", "hard stop for github and skills", "no override flag",
+            "another person's account", "before writing", "interview-protocol.md",
+            "verify organization creation permission for a new target",
+            "admin and push permission for an existing target",
+            "check-policy.md", "never invents custom grading scripts", "ungraded",
+            "user-approved exception", "at most 5 steps", "a single issue",
+            "if: !github.event.repository.is_template", "keep push enabled",
+            "git/ref/tags/tag", "github.run_number != 1", "grantbirki/comment",
+            "bootstrap owns repository creation and the initial push", "local-first",
+            "local-only", "references/repository-setup.md", "explicit authorization",
+        ),
+        "skills/github-skills-review/SKILL.md": (
+            "default review stays report-only", "opt-in live-test", "throwaway",
+            "private", "own handle", "ask before each step", "manifest", "default to keep",
+            "explicit confirmation", "never delete the exercise repository itself",
+            "anything the run did not create", "final learner-role sanity pass",
+            "markdownlint --config", "cspell lint --config", "prettier --config",
+            "nothing is added to the exercise repository", "missing tools are skipped",
+            "references/testing-guide.md", "references/review-checklist.md",
+            "local-only", "review never creates the source repository",
+            "canonical badges are exceptions", "external url and empty alt text",
+            "do not flag these documented forms", "approved default branch",
+        ),
+        "skills/github-skills-review/references/review-checklist.md": (
+            "exercise-specific images", "canonical badges are exceptions",
+            "external url and empty alt text", "static badge",
+            "do not apply these exceptions to arbitrary images", "approved default branch",
+        ),
+        "skills/github-skills-publish/SKILL.md": (
+            "ask destination first", "path a: contribute to skills by private transfer",
+            "path b: transfer to another organization", "path c: legacy private skills repository",
+            "path d: make the existing repository public in place",
+            "recommended default", "another destination organization", "mutually exclusive",
+            "push only to the source", "never create or push to the destination before transfer",
+            "publish never creates a repository or performs the initial push",
+            "return to bootstrap for authorized remote creation/push",
+            "private-to-public", "owner/name must stay unchanged",
+            "stop if public-readiness checks are incomplete",
+            "obtain explicit authorization naming owner/repo and the private-to-public change",
+            "never make a skills repository public",
+            "gh repo edit owner/repo --visibility public --accept-visibility-change-consequences",
+            "never create anything new in skills", "never start in github/skills",
+            "viewercancreaterepositories", "skills org owner", "before transfer",
+            "template_owner=skills", "keep the name unchanged", "all workflows",
+            "gh api -x post repos/owner/repo/transfer -f new_owner=skills",
+            "stop at private", "post-transfer checks", "references/repository-settings.md",
+            "do not make a post-transfer content commit", "finalize questions",
+            "own handle or a permitted organization", "personal or organizational source",
+            "verified source admin/push access", "does not need to be moved into the personal handle first",
+        ),
+        "skills/github-skills-orchestrate/references/interview-protocol.md": (
+            "design-tree rounds", "number questions", "every question", "recommendation",
+            '"yes" accepts', "facts are looked up, not asked", "full outline interview",
+            "short bootstrap interview", "destination path", "review and approval",
+            "local-first", "repository creation/push authorization",
+            "own handle or a permitted organization", "build-owner preflight",
+        ),
+        "skills/github-skills-bootstrap/references/repository-setup.md": (
+            "local-first", "remote-first", "local-only for now", "publish never creates",
+            "gh repo create owner/name visibility", "explicit visibility approval",
+            "before any push", "enabled=false", "is_template=true", "do not push",
+            "same recorded repository id", "never force-push", "all workflows",
+            "empty list is not proof of success", "leave actions disabled", "disabled_manually",
+            "approved default branch", "including default-branch alignment",
+            "cannot be verified, do not push", "do not silently rename a branch",
+            "own handle or a permitted organization", "explicitly selected",
+            "gh api users/owner --jq .type", "case-insensitively",
+            "viewercancreaterepositories=true", "false or unknown",
+            "permissions.admin", "permissions.push",
+            "creation permission is not required merely to update an existing repository",
+            "after creation", "never silently substitute the personal account",
+            "stop for github and skills", "personal user owner must match the authenticated login",
+        ),
+        "skills/github-skills-bootstrap/references/check-policy.md": (
+            "ungraded", "user-approved", "do not invent custom grading scripts",
+            "start-exercise.yml", "find-exercise-issue.yml", "finish-exercise.yml",
+            "continue-on-error: true", "results_table", "step-results-table.md",
+            "run: exit 1", "blocking",
+        ),
+        "skills/github-skills-review/references/testing-guide.md": (
+            "created_by_run", "repository_id", "head_sha", "step_approvals",
+            '"repository"', '"branch"', '"issue"', '"pull_request"', '"workflow_run"',
+            "protected source id", "default is keep", "ask before each step",
+            "untouched", "passing grading", "not applicable", "private repositories consume actions minutes",
+            "copy-only readme change", "do not use an empty commit",
+        ),
+        "skills/github-skills-publish/references/repository-settings.md": (
+            "is_template=true", "has_wiki=false", "has_discussions=false", "has_projects=false",
+            "allow_squash_merge=true", "allow_merge_commit=false", "allow_rebase_merge=false",
+            "delete_branch_on_merge=true", "ruleset", "team access", "dri", "dependabot",
+            "copilot autofix", "private",
+        ),
+    }
+    for relative in (
+        "README.md",
+        ".github/copilot-instructions.md",
+        "instructions/github-skills-exercises.instructions.md",
+        str(CONTRACT),
+        "skills/github-skills-outline/references/exercise-outline-template.md",
+        "skills/github-skills-outline/references/outline-quality-rubric.md",
+    ):
+        requirements[relative] = ("own handle or a permitted organization",)
+    requirements[str(CONTRACT)] += (
+        "canonical badges are exceptions", "external url and empty alt text",
+        "workflow skeletons assume main", "another approved default",
+    )
+    for relative, phrases in requirements.items():
+        content = required_text(relative, "policy")
+        text = re.sub(r"\s+", " ", content.replace("`", "").replace("*", "")).lower()
+        for phrase in phrases:
+            if phrase not in text:
+                fail("policy", f"{relative}: missing policy clause {phrase!r}")
+
+    for relative in (
+        "skills/github-skills-orchestrate/SKILL.md",
+        str(AGENT_DIRECTORY / "github-skills-orchestrator.agent.md"),
+    ):
+        text = required_text(relative, "policy").lower()
+        for phrase in (
+            "never auto-publish", "build-owner preflight", "own handle",
+            "permitted organization", "default keep", "destination",
+        ):
+            if phrase not in text:
+                fail("policy", f"{relative}: missing coordinator gate {phrase!r}")
+
+    review = required_text("skills/github-skills-review/SKILL.md", "policy")
+    severity_rows = (
+        ("unapproved custom check", "Blocking findings"),
+        ("Mixed or unpinned toolkit", "Blocking findings"),
+        ("Unapproved or prohibited build owner", "Blocking findings"),
+        ("template_owner", "Blocking findings"),
+        ("More than 5 steps", "Important findings"),
+        ("First step is not easy", "Important findings"),
+        ("Lint, spelling", "Advisory findings"),
+        ("Duration outside 30-60", "Advisory findings"),
+    )
+    for finding, severity in severity_rows:
+        if not any(finding in line and f"| {severity} |" in line for line in review.splitlines()):
+            fail("policy", f"review severity for {finding!r} must be {severity}")
+    if "organizational ownership alone is not a finding" not in review:
+        fail("policy", "review must accept permitted organizational ownership")
+
+    for path in [
+        *ROOT.glob("skills/**/*.md"), *ROOT.glob("com.github.copilot/agents/*.agent.md"),
+        ROOT / ".github/copilot-instructions.md", ROOT / "instructions/github-skills-exercises.instructions.md",
+        ROOT / "README.md", ROOT / "evals/evals.json",
+    ]:
+        text = re.sub(r"\s+", " ", required_text(path.relative_to(ROOT), "policy")).lower()
+        for obsolete in (
+            "personal-handle-only", "personal-handle hard stop", "personal-handle start rule",
+            "refuses a non-personal owner", "non-personal pre-publish ownership",
+            "bootstrap only builds in", "exercise not in the authenticated user's own handle",
+            "source whose owner equals the authenticated personal login",
+        ):
+            if obsolete in text:
+                fail("policy", f"{path.relative_to(ROOT)}: obsolete personal-only ownership clause {obsolete!r}")
+
+    policy = required_text("skills/github-skills-bootstrap/references/check-policy.md", "policy")
+    actions = set(re.findall(r"^\| `([^`]+)` \|", policy, flags=re.MULTILINE))
+    if actions != CHECK_ACTIONS:
+        fail("policy", f"grading allowlist changed: {sorted(actions)}")
+
+    for path in [*ROOT.glob("skills/*/SKILL.md"), ROOT / CONTRACT,
+                 ROOT / "instructions/github-skills-exercises.instructions.md"]:
+        text = re.sub(r"\s+", " ", required_text(path.relative_to(ROOT), "policy")).lower()
+        for forbidden in (
+            "or a custom script", "grading jobs, local actions, or scripts",
+            "prefer shared local actions or scripts", "open the next issue",
+            "use custom grading scripts", "write custom grading scripts",
+        ):
+            if forbidden in text:
+                fail("policy", f"{path.relative_to(ROOT)}: custom-check or multi-issue guidance {forbidden!r}")
+
+    publish = required_text("skills/github-skills-publish/SKILL.md", "policy")
+    if re.search(r"\bgh\s+repo\s+create\b|\b(?:user|orgs/[^/\s]+)/repos\b", publish):
+        fail("policy", "publish must not contain repository creation commands; creation belongs to bootstrap")
+    bootstrap = required_text("skills/github-skills-bootstrap/SKILL.md", "policy")
+    if any(phrase in bootstrap.lower() for phrase in (
+        "publication owns repository creation", "repository creation belongs to\n`github-skills-publish`",
+        "do not create, rename, or push a github repository from this skill",
+    )):
+        fail("policy", "bootstrap must not defer repository creation or the initial push to publish")
+    setup = required_text("skills/github-skills-bootstrap/references/repository-setup.md", "policy")
+    for command in re.findall(r"^\s*gh repo create[^\n]+", setup, flags=re.MULTILINE):
+        if re.search(r"--(?:push|template|add-readme|license|gitignore)\b", command):
+            fail("policy", "bootstrap creation must stay empty and must not push before disabling Actions")
+
+
+def expression_body(value: object, *, wrapped: bool = False) -> str:
+    if not isinstance(value, str):
+        return ""
+    match = re.fullmatch(r"\s*\$\{\{\s*(.*?)\s*\}\}\s*", value, flags=re.DOTALL)
+    if wrapped and match is None:
+        return ""
+    return re.sub(r"\s+", " ", match.group(1) if match else value).strip()
+
+
+def valid_success_predicate(check: str, action: str, predicate: str) -> bool:
+    """Canonical output predicates must assert the result, not just action execution."""
+    outcome = f"steps.{check}.outcome == 'success'"
+    if action.endswith("/wait-for-workflow"):
+        conclusion = f"steps.{check}.outputs.conclusion == 'success'"
+        return predicate in {conclusion, f"{outcome} && {conclusion}"}
+    if action.endswith("/repository-elapsed-time"):
+        output = f"steps.{check}.outputs.minutes"
+        prefix = f"{outcome} && {output} != '' && fromJSON({output}) "
+        return re.fullmatch(re.escape(prefix) + r"(?:>=|>|<=|<) \d+", predicate) is not None
+    return predicate == outcome
+
+
+def workflow_step_number(name: object) -> str | None:
+    if not isinstance(name, str):
+        return None
+    match = re.match(r"^Step\s+(\d+)(?:\s|$)", name)
+    return match.group(1) if match else None
+
+
+def check_workflow_policy() -> None:
+    """Check executable skeletons, not just the prose describing their invariants."""
+    import yaml
+
+    text = required_text(CONTRACT, "workflow-policy")
+    seen_workflows: set[str] = set()
+    workflow_jobs = {
+        "start_exercise": "start-exercise.yml",
+        "find_exercise": "find-exercise-issue.yml",
+        "finish_exercise": "finish-exercise.yml",
+    }
+    transition_jobs = {"post_next_step_content", "post_review_content"}
+    for match in re.finditer(r"^```yaml\n(.*?)^```$", text, flags=re.DOTALL | re.MULTILINE):
+        block = match.group(1)
+        try:
+            document = yaml.safe_load(block)
+        except yaml.YAMLError:
+            continue  # Reported by check_yaml_blocks.
+        if not isinstance(document, dict):
+            continue
+        jobs = document.get("jobs", {})
+        if not isinstance(jobs, dict) or any(not isinstance(job, dict) for job in jobs.values()):
+            fail("workflow-policy", "jobs must map names to job objects")
+            continue
+        for job_name, job in jobs.items():
+            if job_name not in workflow_jobs and job_name not in transition_jobs and job_name != "check_step_work":
+                fail("workflow-policy", f"unsupported workflow job role {job_name}; grading belongs in check_step_work")
+                continue
+            if "uses" in job:
+                target = str(job["uses"]).partition("@")[0]
+                workflow = target.removeprefix("skills/exercise-toolkit/.github/workflows/")
+                if (not target.startswith("skills/exercise-toolkit/.github/workflows/")
+                        or workflow not in TOOLKIT_WORKFLOWS):
+                    fail("workflow-policy", f"unsupported reusable workflow {target}; use toolkit start/find/finish")
+                elif workflow_jobs.get(job_name) != workflow:
+                    fail("workflow-policy", f"{job_name} cannot call {workflow}; keep the canonical job roles")
+                else:
+                    seen_workflows.add(workflow)
+                if "steps" in job:
+                    fail("workflow-policy", f"reusable job {job_name} must not contain inline steps")
+                continue
+            if job_name in workflow_jobs:
+                fail("workflow-policy", f"{job_name} must call its toolkit reusable workflow, not inline steps")
+                continue
+            if job_name == "check_step_work":
+                continue
+            steps = job.get("steps", [])
+            if not isinstance(steps, list) or any(not isinstance(step, dict) for step in steps):
+                fail("workflow-policy", "transition steps must be a list of step objects")
+                continue
+            for step in steps:
+                if ("uses" in step) == ("run" in step):
+                    fail("workflow-policy", "each transition step must have either uses or run")
+                if "uses" in step:
+                    action, _, pin = str(step["uses"]).partition("@")
+                    if action not in INFRASTRUCTURE_ACTIONS:
+                        fail("workflow-policy", f"unsupported transition action {step['uses']}; no grading outside check_step_work")
+                    if not pin:
+                        fail("workflow-policy", f"unpinned action {step['uses']}")
+                if "run" in step:
+                    command = step["run"]
+                    if not isinstance(command, str) or not command.strip() or any(
+                        re.fullmatch(
+                            r'gh workflow (?:enable "Step [1-9]\d*"|disable "\$\{\{\s*github\.workflow\s*\}\}")',
+                            line.strip(),
+                        ) is None for line in command.splitlines()
+                    ):
+                        fail("workflow-policy", "unsupported transition command; only canonical enable/disable commands may run")
+        if "find_exercise" in jobs:
+            if expression_body(jobs["find_exercise"].get("if")) != INITIALIZATION_GUARD:
+                fail("workflow-policy", "learner steps must guard branch initialization, not a workflow run number")
+            events = document.get("on", document.get(True, {}))
+            if isinstance(events, dict) and "push" in events:
+                push = events["push"]
+                if not isinstance(push, dict) or not push.get("paths"):
+                    fail("workflow-policy", "learner-step pushes require a narrow paths filter")
+        if "start_exercise" in jobs:
+            # PyYAML's YAML 1.1 loader treats the unquoted `on` key as True.
+            events = document.get("on", document.get(True, {}))
+            if not isinstance(events, dict) or "push" not in events:
+                fail("workflow-policy", "Step 0 must keep push enabled")
+            elif not isinstance(events["push"], dict) or not events["push"].get("paths"):
+                fail("workflow-policy", "Step 0 push must have paths for the initial copy")
+            condition = str(jobs["start_exercise"].get("if", "")).strip()
+            if condition != "!github.event.repository.is_template":
+                fail("workflow-policy", "Step 0 must keep its is_template guard without excluding the first run")
+            if not str(jobs["start_exercise"].get("uses", "")).startswith(
+                "skills/exercise-toolkit/.github/workflows/start-exercise.yml@"
+            ):
+                fail("workflow-policy", "Step 0 must use the toolkit start workflow")
+
+        grading = jobs.get("check_step_work")
+        if grading is None:
+            continue
+        start = block.find("# START: Check practical exercise")
+        end = block.find("# END: Check practical exercise")
+        if not 0 <= start < end:
+            fail("workflow-policy", "grading requires ordered START/END practical-check markers")
+        practical = block[start:end] if 0 <= start < end else ""
+        steps = grading.get("steps", [])
+        if not isinstance(steps, list) or any(not isinstance(step, dict) for step in steps):
+            fail("workflow-policy", "grading steps must be a list of step objects")
+            continue
+        checks = []
+        tables = []
+        for step in steps:
+            uses = str(step.get("uses", ""))
+            action, _, pin = uses.partition("@")
+            if action in CHECK_ACTIONS:
+                check_id = step.get("id")
+                if not check_id or step.get("continue-on-error") is not True:
+                    fail("workflow-policy", "each check needs an id and continue-on-error: true")
+                if uses not in practical:
+                    fail("workflow-policy", "grading check must be inside practical-check markers")
+                checks.append((str(check_id), action))
+            elif uses and action not in INFRASTRUCTURE_ACTIONS:
+                fail("workflow-policy", f"non-allowlisted grading action {uses}")
+            if uses and not pin:
+                fail("workflow-policy", f"unpinned action {uses}")
+            if "run" in step and (
+                step["run"] != "exit 1"
+                or step is not steps[-1]
+            ):
+                fail("workflow-policy", "custom grading command; only the final failure gate may run")
+            options = step.get("with", {})
+            if not isinstance(options, dict):
+                fail("workflow-policy", "action inputs must be a mapping")
+                continue
+            if action.endswith("/wait-for-workflow"):
+                if (not options.get("workflow-id") or not options.get("head-sha")
+                        or options.get("status", "completed") != "completed"):
+                    fail("workflow-policy", "wait-for-workflow must bind a completed learner workflow and revision")
+                if grading.get("permissions", {}).get("actions") != "read":
+                    fail("workflow-policy", "wait-for-workflow grading needs actions: read")
+            if action == "peter-evans/find-comment":
+                pattern = options.get("body-regex", "")
+                step_number = workflow_step_number(document.get("name"))
+                states = (
+                    "I'll watch your progress in the background to provide feedback.",
+                    "Let's see if I have some feedback for you...",
+                )
+                try:
+                    covers_states = (
+                        step_number is not None
+                        and all(re.search(pattern, state) for state in (
+                            *states,
+                            f"## Step {step_number} - Fail",
+                            f"## Step {step_number} - Passed",
+                        ))
+                        if pattern else False
+                    )
+                except (TypeError, re.error):
+                    covers_states = False
+                if options.get("comment-author") != "github-actions[bot]" or not covers_states:
+                    fail("workflow-policy", "feedback lookup must protect learner comments and cover retries")
+            if str(options.get("file", "")).endswith("/step-results-table.md"):
+                if action != "GrantBirki/comment":
+                    fail("workflow-policy", "results feedback must use GrantBirki/comment")
+                try:
+                    variables = yaml.safe_load(options.get("vars", "")) or {}
+                    tables.extend(variables.get("results_table", []))
+                except (yaml.YAMLError, AttributeError, TypeError):
+                    fail("workflow-policy", "invalid results_table variables")
+        if not checks:
+            fail("workflow-policy", "grading skeleton must demonstrate an allowlisted check")
+        if len({check for check, _ in checks}) != len(checks):
+            fail("workflow-policy", "grading check ids must be unique")
+        gate = "contains(steps.*.outcome, 'failure')"
+        for check, action in checks:
+            predicates = [
+                expression_body(row.get("passed"), wrapped=True)
+                for row in tables if isinstance(row, dict)
+            ]
+            predicate = next((value for value in predicates if valid_success_predicate(check, action, value)), None)
+            if predicate is None:
+                fail("workflow-policy", f"missing results_table row with action-specific success predicate for {check}")
+            elif action.endswith(("/wait-for-workflow", "/repository-elapsed-time")):
+                gate += f" || !({predicate})"
+        if not steps or steps[-1].get("run") != "exit 1" or expression_body(steps[-1].get("if")) != gate:
+            fail("workflow-policy", "grading must end with the explicit failure gate, negating output predicates")
+        transition = jobs.get("post_next_step_content", jobs.get("post_review_content", {}))
+        needs = transition.get("needs", [])
+        if not isinstance(needs, list) or "check_step_work" not in needs:
+            fail("workflow-policy", "transition must depend on check_step_work")
+    if seen_workflows != TOOLKIT_WORKFLOWS:
+        fail("workflow-policy", "skeletons must demonstrate all three toolkit start/find/finish workflows")
+
+
+def check_snapshot(today: date | None = None) -> None:
+    """Missing/stale provenance warns; missing teaching material is a separate policy failure."""
+    def warn(message: str) -> None:
+        print(f"  warning: snapshot provenance: {message}")
+
+    try:
+        snapshot = json.loads(read(ROOT / SNAPSHOT))
+    except (OSError, ValueError) as error:
+        warn(f"cannot read {SNAPSHOT}: {error}")
+        return
+    if not isinstance(snapshot, dict):
+        warn("manifest must be an object")
+        return
+    if snapshot.get("repository") != "skills/exercise-creator":
+        warn("missing source repository skills/exercise-creator")
+    stale_after_days = snapshot.get("stale_after_days", 180)
+    if type(stale_after_days) is not int:
+        warn("missing or invalid stale_after_days; using 180 days")
+        stale_after_days = 180
+    try:
+        reviewed = date.fromisoformat(snapshot["reviewed_on"])
+        age = ((today or date.today()) - reviewed).days
+        if age < 0 or age > stale_after_days:
+            warn(f"snapshot review date {reviewed} is stale or in the future; review the pinned sources")
+    except (KeyError, TypeError, ValueError):
+        warn("missing or invalid reviewed_on date")
+    entries = snapshot.get("files", [])
+    if not isinstance(entries, list):
+        warn("files must be a list")
+        return
+    indexed = {entry.get("path"): entry for entry in entries
+               if isinstance(entry, dict) and isinstance(entry.get("path"), str)}
+    for path in sorted(SNAPSHOT_FILES):
+        entry = indexed.get(path, {})
+        commit = entry.get("commit", "")
+        sources = entry.get("sources")
+        if (not isinstance(commit, str) or not re.fullmatch(r"[a-f0-9]{40}", commit)
+                or not isinstance(sources, list) or not sources
+                or any(not isinstance(source, str) or not source for source in sources)):
+            warn(f"{path}: missing commit SHA or source paths")
+        elif path.endswith(".md") and (ROOT / path).is_file():
+            content = read(ROOT / path)
+            if commit not in content or "skills/exercise-creator" not in content:
+                warn(f"{path}: missing source/commit header")
+    license_path = snapshot.get("license")
+    if (not isinstance(license_path, str) or
+            license_path != "skills/github-skills-orchestrate/references/LICENSE.exercise-creator.txt"
+            or not (ROOT / license_path).is_file()):
+        warn("missing snapshot license attribution")
+
+
+def check_reference_configs() -> None:
+    for relative in sorted(SNAPSHOT_FILES):
+        if not (ROOT / relative).is_file():
+            fail("references", f"missing bundled snapshot material {relative}")
+    base = ROOT / "skills/github-skills-review/references"
+    required = {
+        "prettier": {"printWidth": 100},
+        "cspell": {"ignoreRandomStrings": True, "useGitignore": True},
+        "markdownlint": {
+            "line-length": False, "first-line-h1": False, "heading-increment": False,
+            "no-duplicate-heading": False, "no-blanks-blockquote": False, "no-bare-urls": False,
+            "single-h1": False, "no-alt-text": False, "code-block-style": {"style": "fenced"},
+            "no-inline-html": {"allowed_elements": ["a", "img", "details", "summary", "p", "br"]},
+        },
+    }
+    for name, options in required.items():
+        try:
+            config = json.loads(read(base / f"{name}.json"))
+        except (OSError, ValueError) as error:
+            fail("references", f"cannot read {name} config: {error}")
+            continue
+        if not isinstance(config, dict) or any(config.get(key) != value for key, value in options.items()):
+            fail("references", f"{name} config differs from the bundled policy")
+
+
+def check_readme_links() -> None:
+    root = ROOT.resolve()
+    text = required_text("README.md", "readme-link")
+    for target in re.findall(r"\[[^\]]+\]\(([^)]+)\)", text):
+        clean = target.strip()
+        if not clean or clean.startswith(("#", "http://", "https://", "mailto:")):
+            continue
+        path_part = urlparse(clean).path
+        if not path_part:
+            continue
+        resolved = (root / path_part.lstrip("/")).resolve()
+        try:
+            relative = resolved.relative_to(root)
+        except ValueError:
+            fail("readme-link", f"link escapes repository root: {clean}")
+            continue
+        # Optional provenance is reported by check_snapshot, not a mandatory link target.
+        if not resolved.exists() and relative != SNAPSHOT:
+            fail("readme-link", f"broken local link target: {clean}")
+
+
+def check_policy_evals() -> None:
+    try:
+        document = json.loads(read(ROOT / "evals/evals.json"))
+        evals = document["evals"]
+    except (OSError, ValueError, KeyError, TypeError) as error:
+        fail("evals", f"cannot read eval cases: {error}")
+        return
+    required = {"protected-owner-refusal", "unsupported-check", "skills-private-transfer",
+                "personal-publish", "live-test-cleanup", "legacy-skills-finalize", "custom-org-transfer",
+                "bootstrap-local-first", "bootstrap-remote-first", "publish-local-only",
+                "public-in-place", "skills-public-refusal", "bootstrap-organization",
+                "organization-permission-refusal", "other-user-owner-refusal",
+                "organization-skills-transfer", "bootstrap-existing-organization", "organization-review",
+                "canonical-image-review", "non-main-default-branch"}
+    if not isinstance(evals, list) or any(not isinstance(case, dict) for case in evals):
+        fail("evals", "evals must be a list of objects")
+        return
+    cases = {case.get("scenario"): case for case in evals if isinstance(case.get("scenario"), str)}
+    for name in sorted(required):
+        case = cases.get(name, {})
+        if not case.get("prompt") or not case.get("expected_output") or not case.get("expectations"):
+            fail("evals", f"missing behavioral eval {name}")
+    ids = [case.get("id") for case in evals]
+    if any(type(value) is not int for value in ids):
+        fail("evals", "eval IDs must be unique integers")
+    elif len(set(ids)) != len(ids):
+        fail("evals", "eval IDs must be unique integers")
+
+
 def check_toolkit_tag_online(ref: str | None) -> None:
     """A draft release appears in the releases API but has no git tag, so
     pinning it breaks every generated workflow."""
@@ -632,6 +1228,13 @@ def main() -> int:
     check_skeleton_slots()
     check_badges()
     check_badge_blocks()
+    check_version_consistency()
+    check_lifecycle_policy()
+    check_workflow_policy()
+    check_snapshot()
+    check_reference_configs()
+    check_readme_links()
+    check_policy_evals()
 
     if args.online:
         check_toolkit_tag_online(ref)

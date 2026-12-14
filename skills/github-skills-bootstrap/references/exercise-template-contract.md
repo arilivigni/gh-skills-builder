@@ -6,8 +6,34 @@ and [`skills/exercise-toolkit`](https://github.com/skills/exercise-toolkit), ref
 [`skills/create-applications-with-the-copilot-CLI`](https://github.com/skills/create-applications-with-the-copilot-CLI).
 Treat it as the default shape for a new exercise. Every place it differs from `exercise-template` is deliberate
 and listed under [Deliberate divergences from exercise-template](#deliberate-divergences-from-exercise-template).
-Follow an existing repository's conventions instead only when that repository intentionally diverges, and say
-so when you do.
+Existing conventions cannot override the build-owner preflight or the
+[check policy](check-policy.md). Read the pinned [authoring guidance](exercise-authoring.md) for content,
+tone, hard limits and transition choices; no upstream guidance is fetched at runtime.
+
+## Lifecycle invariants
+
+- Bootstrap verifies `gh api user --jq .login` and the selected repository owner before writing.
+  Allow the authenticated user's own handle or a permitted organization with explicit owner confirmation
+  and verified permissions. Refuse `github`, `skills`, another user's account and unknown/denied access.
+- Bootstrap owns repository creation and the initial push, including local-first authoring followed by
+  an explicitly authorized remote setup. See [repository setup](repository-setup.md).
+- At most 5 steps, a single issue, a 30-60 minute target and an easy first success.
+- Only allowlisted checks or exact recorded user-approved exceptions; no invented custom grading scripts.
+- Publish asks destination first. The official path transfers the existing personal or organizational
+  repository **PRIVATE** to `skills` with the same name, rewriting the Copy Exercise badge before transfer
+  and stopping at private.
+- Publish never creates repositories: alternatives transfer the existing repository to another
+  organization or make it public where it resides with explicit authorization, except in `skills`.
+- All source-template workflows are disabled after the bootstrap push and re-checked at publication.
+  Learner copies have independent workflow
+  state; the start workflow initializes that state before posting step 1.
+
+The workflow skeletons assume `main` as the exercise default branch. Before generating or pushing an
+exercise with another approved default, align the start/learner trigger branch filters, exercise
+checkout refs, `refs/heads/main` initialization guards and learner instructions with that branch.
+Do not replace toolkit release tags or change repository settings as part of this substitution.
+Confirm any default-branch change separately; a workflow file existing on a branch does not prove its
+triggers and checkouts target that branch.
 
 ## Canonical file set
 
@@ -114,6 +140,10 @@ rather than assuming these signatures still hold.
 
 ## Toolkit actions
 
+These are the only allowed grading actions, together with the keyphrase checker below. Infrastructure
+actions are listed separately. Unsupported assertions are UNGRADED / None unless an exact user-approved
+exception is recorded in the outline. Never invent custom grading scripts.
+
 | Action | Use |
 | --- | --- |
 | `skills/exercise-toolkit/actions/file-exists` | assert a learner created or kept a file |
@@ -161,7 +191,7 @@ grading job as well. Set `permissions: {}` at the workflow level and grant each 
 | `0-start-exercise.yml` | `start_exercise` | `write` | `write` | `write` | `start-exercise.yml` commits the README and disables workflows |
 | | `post_next_step_content` | `read` | `write` | `write` | checkout, comment, enable `Step 1` |
 | Intermediate `N-step.yml` | `find_exercise` | — | — | `read` | locate the exercise issue |
-| | `check_step_work` | `read` | **none** | `write` | reads files and posts comments; never toggles workflows |
+| | `check_step_work` | `read` | `read` only for wait-for-workflow | `write` | reads files/results and posts comments; never toggles workflows |
 | | `post_next_step_content` | `read` | `write` | `write` | checkout, comment, disable self and enable next |
 | Final `N-step.yml` | `find_exercise` | — | — | `read` | locate the exercise issue |
 | | `post_review_content` | `read` | `write` | `write` | checkout, comment, disable self |
@@ -170,12 +200,13 @@ grading job as well. Set `permissions: {}` at the workflow level and grant each 
 > [!IMPORTANT]
 > The grading job is the one to watch. It runs on learner-controlled triggers, so it must not hold
 > `actions: write` (it would be able to enable or disable any workflow, including skipping ahead) and it must
-> not hold `contents: write` unless that specific grader actually commits. Reading files and posting issue
+> not hold `contents: write`. Reading files and posting issue
 > comments needs neither.
 
 ## Workflow chaining rules
 
-- On a fresh copy, only `Step 0` is enabled. Every other step workflow ships disabled.
+- Publish disables all workflows in the source template. In a fresh learner copy, Step 0 runs first and
+  initializes workflow state; only the current learner step remains enabled after startup.
 - Each intermediate step workflow ends by disabling itself and enabling the next one:
 
   ```yaml
@@ -206,17 +237,21 @@ grading job as well. Set `permissions: {}` at the workflow level and grant each 
   workflow, then `Step 1` re-enabled by the start workflow's own final step. The exercise does not rely on
   the copied repository shipping with a particular enabled/disabled state for steps 1 and later.
 
-- Step workflows default to `workflow_dispatch` with the real learner trigger left commented out for the
-  author to choose. Uncomment and scope the trigger to the step's actual learner action. Prefer `paths`
-  filters on `push` triggers so unrelated commits do not advance the exercise.
+- Step skeletons default to `workflow_dispatch` with the real learner trigger left commented out for the
+  author to choose. Uncomment and scope the trigger to the actual learner action before handoff.
+  Every push-based learner step on `main` requires a narrow `paths` filter. Protect the initial branch
+  creation with `github.event_name != 'push' || github.ref != 'refs/heads/main' || !github.event.created`
+  on `find_exercise`, so dependent grading and transitions are gated. The single-issue discovery and
+  workflow enable/disable chain establish step state. Never use `github.run_number != 1`: it counts each
+  workflow's runs and can skip the first legitimate PR event or normal learner push.
 
 > [!IMPORTANT]
 > The start workflow is the exception: it must have a real first-run trigger enabled before publishing.
 > The README tells the learner to copy the repository and wait about 20 seconds for the first lesson. If
 > `0-start-exercise.yml` ships with only `workflow_dispatch`, nothing creates the welcome issue and the
-> learner is stuck on a repository that appears broken. Either enable the `push` trigger (with the repository
-> marked as a template, plus the `is_template` job guard), or change the README to tell the learner to run
-> the workflow manually. Do not ship the advertised automatic start with no event behind it.
+> learner is stuck on a repository that appears broken. Keep `push` enabled, the start paths below, and
+> `if: !github.event.repository.is_template`. Never put `github.run_number != 1` on Step 0: its first run
+> is the intended start. Do not ship the advertised automatic start with no event behind it.
 
 ## Workflow skeletons
 
@@ -235,6 +270,9 @@ on:
   push:
     branches:
       - main
+    paths:
+      - README.md
+      - .github/workflows/0-start-exercise.yml
 
 # Least privilege: grant permissions per job, not workflow-wide, so a job only
 # holds the scopes it uses. `permissions: {}` here means "no default".
@@ -328,6 +366,7 @@ env:
 
 jobs:
   find_exercise:
+    if: github.event_name != 'push' || github.ref != 'refs/heads/main' || !github.event.created
     name: Find Exercise Issue
     permissions:
       issues: read # locate the exercise issue
@@ -339,7 +378,7 @@ jobs:
     runs-on: ubuntu-latest
     needs: [find_exercise]
     permissions:
-      contents: read # read the learner's files; raise to write only if your grader commits
+      contents: read # read the learner's files; grading never commits
       issues: write # post and update the feedback comment
       # No actions: write. Grading must not be able to enable or disable workflows.
     env:
@@ -362,12 +401,10 @@ jobs:
         with:
           repository: ${{ env.ISSUE_REPOSITORY }}
           issue-number: ${{ env.ISSUE_NUMBER }}
-          # Never replace a comment that is not our own feedback comment.
-          # Without these filters `direction: last` returns whatever was posted
-          # most recently, which may be the learner, and `edit-mode: replace`
-          # would then overwrite it.
+          # Match all three feedback states so a failed attempt can be retried.
+          # Scope the result heading to this step and never replace learner comments.
           comment-author: "github-actions[bot]"
-          body-includes: "watch your progress in the background"
+          body-regex: "(watch your progress in the background|Let's see if I have some feedback for you|## Step 2 - (Passed|Fail))"
           direction: last
 
       - name: Update comment - checking work
@@ -473,9 +510,19 @@ jobs:
 
 Grading job rules:
 
+- Practical checks and the results table stay inside START/END markers and use only allowlisted actions.
+- Unsupported checks are UNGRADED unless an exact exception is recorded and user-approved in the outline.
 - Every check step sets `continue-on-error: true` and a stable `id`.
 - Every check `id` appears as a row in the `results_table` with a learner-readable `description`.
-- The job ends with `Fail job if not all checks passed` using `contains(steps.*.outcome, 'failure')`.
+- Use the action-specific predicates in [check policy](check-policy.md): wait-for-workflow must inspect
+  `outputs.conclusion`, and repository-elapsed-time must compare `outputs.minutes` to an approved limit.
+  Execution outcome alone does not grade those results. Include each output predicate's negation in the
+  final failure condition as well as `contains(steps.*.outcome, 'failure')`.
+- Feedback lookup uses the bot author and a `body-regex` covering the watching, checking and this step's
+  result states. Adjust `Step 2` in the regex to the actual step number. Searching only the watching text
+  loses the comment after the first failed check, so a retry can create duplicate feedback.
+- The job ends with `Fail job if not all checks passed` using `contains(steps.*.outcome, 'failure')`,
+  plus the output predicate terms when applicable, and `run: exit 1`.
 - When `check_step_work` exists, `post_next_step_content.needs` must include it. When it is removed, the
   `needs` list must be reduced back to `[find_exercise]`.
 
@@ -507,6 +554,7 @@ env:
 
 jobs:
   find_exercise:
+    if: github.event_name != 'push' || github.ref != 'refs/heads/main' || !github.event.created
     name: Find Exercise Issue
     permissions:
       issues: read # locate the exercise issue
@@ -581,7 +629,7 @@ _(replace-me: One-line description of the exercise)_
   - (replace-me: Prerequisite skill or exercise)
   - (replace-me: Other prerequisites)
 
-- **How long**: This exercise takes less than (replace-me: 30) minutes to complete.
+- **How long**: This exercise takes about (replace-me: duration within 30-60) minutes to complete.
 
 In this exercise, you will:
 
@@ -628,20 +676,24 @@ change only the URL parameters:
 | Markup | `[![](IMAGE)](LINK)` on its own line, keeping the template's empty alt text |
 | Image | `https://img.shields.io/badge/Copy%20Exercise-%E2%86%92-1f883d?style=for-the-badge&logo=github&labelColor=197935`, unchanged |
 | Link | `https://github.com/new?template_owner=OWNER&template_name=REPO&owner=%40me&name=skills-REPO&description=Exercise:+TITLE&visibility=public` |
-| `template_owner` | the account that publishes the exercise, for example `skills` |
+| `template_owner` | the verified build owner before publish; rewrite to the destination organization before an approved transfer (including `skills`) |
 | `template_name` | the published repository name, spelled exactly as the repository spells it, including case |
 | `owner` | `%40me`, so the learner's own account is preselected |
 | `name` | `skills-` followed by the repository name |
 | `description` | `Exercise:+` followed by the exercise title, with words joined by `+` |
-| `visibility` | `public`, so the learner's copy does not use private Actions minutes. If the exercise itself is published as a private repository, publish switches this to `private`, so learners' copies do not expose its content |
+| `visibility` | Match the actual or approved initial repository visibility: `private` during private authoring, `public` for a public exercise. Only an authorized visibility change updates this value; never expose private content through a public-copy recommendation |
 
 Do not restyle the badge, add a second copy button, or keep the template's
 `<!-- (replace-me: Make sure to edit the URL ...) -->` reminder comment. The placeholder scan in
 [Pre-handoff checks](#pre-handoff-checks) fails while that comment or any `OWNER`, `REPO`, or `TITLE` token
 remains.
 
-The badge must use the real `template_owner` and `template_name` of the published repository. Re-check it
-after any repository transfer.
+The badge must use the real `template_owner` and `template_name` of the current repository. During an
+authorized transfer, rewrite the owner before transfer, then re-check afterward. The `skills` path makes
+no post-transfer content commit and keeps `visibility=private`.
+For private authoring, use `visibility=private` from bootstrap onward and adapt the README's public-copy
+recommendation to require a private learner copy. For an authorized public-in-place release, preserve
+owner/name and update visibility and the learner-copy guidance together.
 
 `template_name` is the repository name approved in the outline's Exercise identity section, `name` is
 `skills-` followed by that name, and `description` carries the approved title. Keep these aligned with
@@ -910,9 +962,14 @@ The published exercises add a section, such as `### What you practiced`, between
 
 ## Images and callouts
 
-- Store exercise images in `.github/images/` and reference them relatively from step files, for example
+- Store exercise-specific images in `.github/images/` and reference them relatively from step files, for example
   `<img width="200" alt="descriptive alt text" src="../images/inspectocat.png" />`.
-- Always provide meaningful alt text.
+- Give exercise-specific images meaningful alt text.
+- Canonical badges are exceptions: keep the Copy Exercise image's external URL and empty alt text from
+  [Copy Exercise badge rules](#copy-exercise-badge-rules); keep the activity badges' external URLs and
+  `Static Badge` alt text from [Activity block conventions](#activity-block-conventions).
+  The supplied Octocat in the review skeleton may retain its external URL and `alt="celebrate"`.
+  These exceptions apply only to those template assets, not arbitrary external or unlabeled images.
 - Keep `[!NOTE]`, `[!IMPORTANT]`, `[!TIP]`, `[!WARNING]`, and `[!CAUTION]` callouts left-justified when they
   are not part of a list. Inside an activity's numbered list, indent a callout three spaces under its item,
   because a left-justified callout ends the list.
@@ -1055,7 +1112,7 @@ Run these before reporting the bootstrap complete:
 >         if granted.get("actions") in {"write"}:
 >             problems.append(f"{path}: check_step_work has actions: write; grading must not toggle workflows")
 >         if granted.get("contents") == "write":
->             problems.append(f"{path}: check_step_work has contents: write; only grant it if the grader commits")
+>             problems.append(f"{path}: check_step_work has contents: write; grading must not commit")
 >
 > for path, target in enables:
 >     if target not in names:
