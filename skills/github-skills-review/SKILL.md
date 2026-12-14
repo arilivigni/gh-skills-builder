@@ -35,15 +35,15 @@ the exercise is not independent review.
    not run under `Unverified checks`.
 7. Check tests or validation docs. Identify local-only versus remote-backed state. For a pushed source,
    verify its URL/ID, reviewed commit, visibility, template flag and disabled workflows read-only against
-   the [bootstrap setup](../github-skills-bootstrap/references/repository-setup.md) handoff.
+   the handoff defined in `references/repository-setup.md` in the `github-skills-bootstrap` skill.
    A verified build owner may be the authenticated user's own handle or a permitted organization;
    organizational ownership alone is not a finding. Recheck the applicable permission evidence.
    For local-only content, review files but mark remote setup and remote checks as pending/unverified;
    resume bootstrap's authorized creation/push before publish. Review never creates the source repository.
-8. Apply the bundled [review checklist](references/review-checklist.md),
-   [authoring guidance](../github-skills-bootstrap/references/exercise-authoring.md),
-   [check policy](../github-skills-bootstrap/references/check-policy.md), and
-   [repository settings](../github-skills-publish/references/repository-settings.md).
+8. Apply the bundled [review checklist](references/review-checklist.md). Consult the bundled
+   `github-skills-bootstrap` skill's `references/exercise-authoring.md` and `references/check-policy.md`,
+   plus `references/repository-settings.md` in `github-skills-publish`. Read these references only;
+   do not start a build or publish operation during review.
 9. Run installed lint/spell tools with bundled configs, then perform the **final learner-role sanity pass**.
    Read the steps literally without supplying unstated maintainer knowledge.
 10. Report only findings that affect learning, reliability, safety, accessibility, or publication.

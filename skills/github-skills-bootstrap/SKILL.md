@@ -51,11 +51,11 @@ Do not start until you have:
 5. A verified personal or permitted organization build owner, at most 5 steps, a single issue, an easy
    first step and a 30-60 minute target. Resolve oversized designs through outline, not by quietly adding steps.
 
-Run the short [bundled interview protocol](../github-skills-orchestrate/references/interview-protocol.md)
-only for unresolved choices: owner, local-first or remote-first setup, creation/push authorization,
-toolkit tag, graded steps and exact approved exceptions. Recommend private authoring; preserve an
-existing repository's visibility. Use numbered questions with recommendations that "yes" accepts;
-look up facts rather than asking for them.
+Use the short bootstrap interview in the `github-skills-orchestrate` skill's bundled
+`references/interview-protocol.md` only for unresolved choices: owner, local-first or remote-first setup,
+creation/push authorization, toolkit tag, graded steps and exact approved exceptions. Recommend private
+authoring; preserve an existing repository's visibility. Use numbered questions with recommendations
+that "yes" accepts; look up facts rather than asking for them.
 
 If the outline is missing a Theory or an Activity for any step, or has no approved title and repository
 name, stop and resolve it with the user. Do not invent filler content or pick a name on the user's behalf.

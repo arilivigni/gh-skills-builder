@@ -521,7 +521,8 @@ class ContentPolicyTests(unittest.TestCase):
         self.assert_failure("prettier config differs")
 
     def test_version_drift_and_missing_behavioral_case_fail(self):
-        self.mutate("README.md", "Current plugin version: **3.1.0**", "Current plugin version: **3.0.1**")
+        version = json.loads((self.root / "plugin.json").read_text())["version"]
+        self.mutate("README.md", f"Current plugin version: **{version}**", "Current plugin version: **0.0.0**")
         self.mutate("evals/evals.json", '"live-test-cleanup"', '"removed"')
         validator.check_version_consistency()
         validator.check_policy_evals()

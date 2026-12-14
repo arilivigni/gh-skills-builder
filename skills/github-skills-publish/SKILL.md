@@ -211,8 +211,8 @@ manual recovery path. Do not retry destructive operations or work around a permi
 - Reset/retry behavior is documented and safe for repeated learners.
 - No source content contains repository-specific absolute URLs unless required.
 - Exercise-specific images are stored in `.github/images` and use relative paths. Canonical badges and
-  supplied review artwork follow the
-  [contract's image exceptions](../github-skills-bootstrap/references/exercise-template-contract.md#images-and-callouts).
+  supplied review artwork follow "Images and callouts" in the `github-skills-bootstrap` skill's
+  `references/exercise-template-contract.md`.
 - `[!NOTE]`, `[!IMPORTANT]`, and `[!TIP]` callouts are left-justified (no indentation) when they are not
   part of a list. Inside an activity's numbered list, a callout is indented three spaces under its item.
 - License, attribution, and contribution notes are present where needed.

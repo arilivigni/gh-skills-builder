@@ -21,7 +21,7 @@ import sys
 import textwrap
 from datetime import date
 from pathlib import Path
-from urllib.parse import urlparse
+from urllib.parse import unquote, urlparse
 
 ROOT = Path(__file__).resolve().parent.parent
 AGENT_PLUGIN_SCHEMA = "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json"
@@ -247,7 +247,8 @@ def check_skill_discovery() -> None:
         if not path.is_file():
             fail("skills", f"{directory.relative_to(ROOT)}: missing SKILL.md")
             continue
-        block = frontmatter(read(path))
+        content = read(path)
+        block = frontmatter(content)
         if block is None:
             fail("skills", f"{path.relative_to(ROOT)}: missing frontmatter block")
             continue
@@ -256,6 +257,29 @@ def check_skill_discovery() -> None:
             continue
         if keys.get("name") != directory.name:
             fail("skills", f"{path.relative_to(ROOT)}: name must match skill directory")
+        check_skill_links(path, content)
+
+
+def check_skill_links(path: Path, content: str) -> None:
+    """Check inline file links, not examples of learner markup in code spans or fences."""
+    directory = path.parent.resolve()
+    prose = re.sub(r"^ {0,3}(`{3,}|~{3,})[^\n]*\n.*?^ {0,3}\1[ \t]*$", "", content, flags=re.M | re.S)
+    prose = re.sub(r"`[^`\n]+`", "", prose)
+    for match in re.finditer(r"\[[^\]\n]*\]\([ \t]*(?:<([^>\n]+)>|([^\s)]+))", prose):
+        target = match.group(1) or match.group(2)
+        try:
+            link = urlparse(target)
+            if link.scheme or link.netloc or not link.path:
+                continue
+            relative = Path(unquote(link.path))
+            reference = (directory / relative).resolve()
+        except (ValueError, OSError, RuntimeError) as error:
+            fail("skills", f"{path.relative_to(ROOT)}: invalid skill reference {target}: {error}")
+            continue
+        if relative.is_absolute() or not reference.is_relative_to(directory):
+            fail("skills", f"{path.relative_to(ROOT)}: link outside skill directory: {target}")
+        elif not reference.exists():
+            fail("skills", f"{path.relative_to(ROOT)}: missing skill reference: {target}")
 
 
 def check_lifecycle_topology() -> None:

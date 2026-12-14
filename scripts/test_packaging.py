@@ -140,6 +140,31 @@ class PackagingTests(unittest.TestCase):
         self.assert_failure("field 'description' must be a non-empty string")
         self.assert_failure("name must match skill directory")
 
+    def test_skill_links_must_resolve_inside_the_owning_skill(self):
+        skill = self.root / "skills/github-skills-outline/SKILL.md"
+        original = skill.read_text()
+        resource = skill.parent / "references/outline.md"
+        resource.parent.mkdir()
+        resource.write_text("# Outline\n")
+        skill.write_text(
+            original
+            + '[Local](references/outline.md#outline "Outline") [Section](#outline) '
+            + "[Docs](https://docs.github.com/) `[Example](...)`\n"
+            + "  ```markdown\n  [Example](../example.md)\n  ```\n"
+        )
+        validator.check_skill_discovery()
+        self.assertEqual([], validator.failures)
+        for target, error in (
+            ("../github-skills-bootstrap/SKILL.md", "link outside skill directory"),
+            ("<../github-skills-bootstrap/SKILL.md#workflow>", "link outside skill directory"),
+            ("references/missing.md", "missing skill reference"),
+        ):
+            with self.subTest(target=target):
+                validator.failures.clear()
+                skill.write_text(original + f"[Resource]({target})\n")
+                validator.check_skill_discovery()
+                self.assert_failure(error)
+
     def test_valid_yaml_frontmatter_formats_are_accepted(self):
         for path, name, check in (
             (self.root / "skills/github-skills-outline/SKILL.md",
