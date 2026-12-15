@@ -191,6 +191,12 @@ live upstream guidance; the explicit toolkit-tag check is separate.
 
 ## Quick Start
 
+**See a complete example.** [Turn any idea into a Hands-on GitHub Exercise](https://arilivigni.github.io/gh-skills-builder-workshop/)
+walks through turning a Tailspin Toys onboarding idea into three learner steps. Watch the trailer,
+follow the slides, or copy the prompts. Presenting it yourself? The
+[workshop README](https://github.com/arilivigni/gh-skills-builder-workshop/blob/main/README.md)
+links to the run of show, speaker notes, and rehearsal checklist.
+
 ### Orchestrated (recommended)
 
 ```
