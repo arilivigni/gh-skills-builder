@@ -140,6 +140,67 @@ class PackagingTests(unittest.TestCase):
         self.assert_failure("field 'description' must be a non-empty string")
         self.assert_failure("name must match skill directory")
 
+    def test_skill_links_must_resolve_inside_the_owning_skill(self):
+        skill = self.root / "skills/github-skills-outline/SKILL.md"
+        original = skill.read_text()
+        resource = skill.parent / "references/outline.md"
+        resource.parent.mkdir()
+        resource.write_text("# Outline\n")
+        skill.write_text(
+            original
+            + '[Local](references/outline.md#outline "Outline") [Section](#outline) '
+            + "[Docs](https://docs.github.com/) `[Example](...)`\n"
+            + "  ```markdown\n  [Example](../example.md)\n  ```\n"
+        )
+        validator.check_skill_discovery()
+        self.assertEqual([], validator.failures)
+        for target, error in (
+            ("../github-skills-bootstrap/SKILL.md", "link outside skill directory"),
+            ("<../github-skills-bootstrap/SKILL.md#workflow>", "link outside skill directory"),
+            ("references/missing.md", "missing skill reference"),
+        ):
+            with self.subTest(target=target):
+                validator.failures.clear()
+                skill.write_text(original + f"[Resource]({target})\n")
+                validator.check_skill_discovery()
+                self.assert_failure(error)
+
+    def test_skill_links_around_markdown_fences(self):
+        skill = self.root / "skills/github-skills-outline/SKILL.md"
+        for text in (
+            "> ```markdown\n> > ```\n> [Example](../example.md)\n> ```\n",
+            "```markdown\n[Example](../example.md)\n````\n",
+            "~~~markdown\n[Example](../example.md)\n~~~~\n",
+            "> > ```markdown\n> > [Example](../example.md)\n",
+            "1. ```markdown\n   [Example](../example.md)\n   ```\n\n",
+            "1. Outer\n   1. Inner\n\n      ```\n      [Example](../example.md)\n      ```\n\n",
+            "``a `literal` [Example](../example.md)``\n",
+            "`line one\n[Example](../example.md)`\n",
+        ):
+            with self.subTest(text=text):
+                validator.failures.clear()
+                validator.check_skill_links(skill, text + "[Bad](../bad.md)\n```\ncode\n```\n")
+                self.assertEqual(
+                    ["[skills] skills/github-skills-outline/SKILL.md: link outside skill directory: ../bad.md"],
+                    validator.failures,
+                )
+
+    def test_links_with_parentheses_resolve_to_the_complete_filename(self):
+        skill = self.root / "skills/github-skills-outline/SKILL.md"
+        (skill.parent / "guide(advanced).md").touch()
+        validator.check_skill_links(skill, r"[Guide](guide(advanced).md) [Escaped](guide\(advanced\).md)")
+        self.assertEqual([], validator.failures)
+
+    def test_semicolon_is_part_of_the_reference_filename(self):
+        skill = self.root / "skills/github-skills-outline/SKILL.md"
+        (skill.parent / "guide;v2.md").touch()
+        (skill.parent / "other.md").touch()
+        validator.check_skill_links(skill, "[Guide](guide;v2.md) [Missing](other.md;v2)")
+        self.assertEqual(
+            ["[skills] skills/github-skills-outline/SKILL.md: missing skill reference: other.md;v2"],
+            validator.failures,
+        )
+
     def test_valid_yaml_frontmatter_formats_are_accepted(self):
         for path, name, check in (
             (self.root / "skills/github-skills-outline/SKILL.md",

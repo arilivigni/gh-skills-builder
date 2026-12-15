@@ -79,7 +79,7 @@ jobs:
           echo "Releasing $tag from ${GITHUB_SHA}"
 
       - name: Install validation dependencies
-        run: python3 -m pip install --quiet pyyaml
+        run: python3 -m pip install --quiet -r scripts/requirements.txt
 
       - name: Run plugin validation
         run: |

@@ -15,11 +15,11 @@ small enough for one focused sitting and surface prerequisites and assumptions e
 
 ## Workflow
 
-Read the shared [bundled interview protocol](../github-skills-orchestrate/references/interview-protocol.md)
-and run its full design-tree rounds. Use numbered questions with a recommended answer for each; "yes"
+Read `references/interview-protocol.md` from the bundled `github-skills-orchestrate` skill and run
+its full design-tree rounds. Use numbered questions with a recommended answer for each; "yes"
 accepts that recommendation. Look up facts instead of asking the user. No personal interview skill is needed.
-Read the pinned [authoring guidance](../github-skills-bootstrap/references/exercise-authoring.md) and
-[check policy](../github-skills-bootstrap/references/check-policy.md); do not fetch upstream guidance at runtime.
+Consult `references/exercise-authoring.md` and `references/check-policy.md` in the bundled
+`github-skills-bootstrap` skill. Read these references without starting bootstrap or fetching upstream guidance.
 
 1. Clarify the topic, target learner, prerequisites, 30-60 minute target, and desired outcome.
 2. Narrow broad ideas to one primary learner outcome.
@@ -120,8 +120,8 @@ tag its type by where the learner types it. Bootstrap renders it as a badge-led 
 ## Formatting conventions
 
 - Exercise-specific images belong in `.github/images` and use relative paths. Canonical badges and
-  supplied review artwork follow the
-  [contract's image exceptions](../github-skills-bootstrap/references/exercise-template-contract.md#images-and-callouts).
+  supplied review artwork follow "Images and callouts" in the `github-skills-bootstrap` skill's
+  `references/exercise-template-contract.md`.
 - Keep GitHub callouts left-justified (no indentation) when using `[!NOTE]`, `[!IMPORTANT]`, or `[!TIP]`
   outside a list. Inside an activity's numbered list, indent a callout three spaces under its item.
 - Use this exact style:

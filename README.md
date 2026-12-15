@@ -1,6 +1,11 @@
 Design, build, review, and publish GitHub Skills-style exercises with one coordinating agent and five Agent Skills for learner journeys, workflow-backed validation, and release readiness.
 
-Current plugin version: **3.1.0**
+Current plugin version: **3.1.1**
+
+## Behaviour changes in 3.1.1
+
+Markdown links in each `SKILL.md` now stay inside that skill's directory. For shared guidance,
+the instructions name the bundled skill and its reference file. The exercise workflow is unchanged.
 
 ## Behaviour changes in 3.1.0
 
@@ -384,7 +389,7 @@ This plugin follows strict semantic versioning:
 `scripts/validate-content.py` guards the conventions this plugin teaches. Run it locally:
 
 ```shell
-python3 -m pip install pyyaml
+python3 -m pip install -r scripts/requirements.txt
 python3 scripts/validate-content.py          # offline checks
 python3 scripts/validate-content.py --online # also verify the pinned toolkit tag resolves
 python3 -m unittest discover -s scripts -p 'test_*.py'
@@ -398,6 +403,7 @@ It checks that:
 | Agent frontmatter | Missing `name`/`description`, names that are not lowercase kebab-case, or names that disagree with the filename under `com.github.copilot/agents/`. |
 | Lifecycle topology | Anything other than the single orchestrator and five lifecycle skills, obsolete specialist-agent mentions, or pre-3.0 skill names in maintained plugin content. A pre-3.0 name is allowed only on a line that also names its replacement, such as a migration table row. |
 | Skill discovery | Missing `SKILL.md` files, missing skill metadata, or names that disagree with the immediate child directory under `skills/`. No manifest registration is needed. |
+| Skill links | Inline Markdown links to missing files or files outside the owning skill's directory. For shared material, name the bundled skill and its `references/` file instead. |
 | Code fence balance | An unclosed fence that silently swallows the rest of a document. |
 | YAML blocks | A workflow skeleton that does not parse. These get copy-pasted into real exercises. |
 | Toolkit ref consistency | Mixed `skills/exercise-toolkit` refs, for example bumping nine of ten pins. |

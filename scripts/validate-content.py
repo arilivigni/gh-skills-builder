@@ -21,8 +21,11 @@ import sys
 import textwrap
 from datetime import date
 from pathlib import Path
-from urllib.parse import urlparse
+from urllib.parse import unquote, urlsplit
 
+from markdown_it import MarkdownIt
+
+MARKDOWN = MarkdownIt("commonmark")
 ROOT = Path(__file__).resolve().parent.parent
 AGENT_PLUGIN_SCHEMA = "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json"
 AGENT_DIRECTORY = Path("com.github.copilot/agents")
@@ -247,7 +250,8 @@ def check_skill_discovery() -> None:
         if not path.is_file():
             fail("skills", f"{directory.relative_to(ROOT)}: missing SKILL.md")
             continue
-        block = frontmatter(read(path))
+        content = read(path)
+        block = frontmatter(content)
         if block is None:
             fail("skills", f"{path.relative_to(ROOT)}: missing frontmatter block")
             continue
@@ -256,6 +260,32 @@ def check_skill_discovery() -> None:
             continue
         if keys.get("name") != directory.name:
             fail("skills", f"{path.relative_to(ROOT)}: name must match skill directory")
+        check_skill_links(path, content)
+
+
+def check_skill_links(path: Path, content: str) -> None:
+    """Check inline file links, not examples of learner markup in code spans or fences."""
+    directory = path.parent.resolve()
+    targets = (
+        token.attrs["href" if token.type == "link_open" else "src"]
+        for block in MARKDOWN.parse(content)
+        for token in block.children or ()
+        if token.type in {"link_open", "image"}
+    )
+    for target in targets:
+        try:
+            link = urlsplit(target)
+            if link.scheme or link.netloc or not link.path:
+                continue
+            relative = Path(unquote(link.path))
+            reference = (directory / relative).resolve()
+        except (ValueError, OSError, RuntimeError) as error:
+            fail("skills", f"{path.relative_to(ROOT)}: invalid skill reference {target}: {error}")
+            continue
+        if relative.is_absolute() or not reference.is_relative_to(directory):
+            fail("skills", f"{path.relative_to(ROOT)}: link outside skill directory: {target}")
+        elif not reference.exists():
+            fail("skills", f"{path.relative_to(ROOT)}: missing skill reference: {target}")
 
 
 def check_lifecycle_topology() -> None:
@@ -307,25 +337,15 @@ def check_fence_balance() -> None:
     """
     for path in markdown_files():
         rel = path.relative_to(ROOT)
-        depth = 0
-        opened_at = 0
-        opener = 0
-        opened_quoted = False
-        for number, raw in enumerate(read(path).splitlines(), 1):
-            # Normalize any blockquote prefix ("> ", ">> ", ">") before matching.
-            stripped = re.sub(r"^(\s*>)+\s?", "", raw)
-            quoted = stripped != raw
-            match = re.match(r"^ {0,3}(`{3,})(.*)$", stripped)
-            if not match:
-                continue
-            ticks, info = len(match.group(1)), match.group(2).strip()
-            if depth == 0:
-                depth, opened_at, opener, opened_quoted = 1, number, ticks, quoted
-            elif not info and ticks >= opener and quoted == opened_quoted:
-                # Only a fence at the same quote depth can close the opener.
-                depth = 0
-        if depth != 0:
-            fail("fences", f"{rel}: unclosed code fence opened at line {opened_at}")
+        for block in MARKDOWN.parse(read(path)):
+            if block.type == "fence":
+                start, end = block.map
+                # The source range includes the opener, content, and (if present) closer.
+                body_lines = block.content.count("\n")
+                if block.content and not block.content.endswith("\n"):
+                    body_lines += 1
+                if end - start == 1 + body_lines:
+                    fail("fences", f"{rel}: unclosed code fence opened at line {start + 1}")
 
 
 def check_yaml_blocks() -> None:
@@ -1145,7 +1165,7 @@ def check_readme_links() -> None:
         clean = target.strip()
         if not clean or clean.startswith(("#", "http://", "https://", "mailto:")):
             continue
-        path_part = urlparse(clean).path
+        path_part = urlsplit(clean).path
         if not path_part:
             continue
         resolved = (root / path_part.lstrip("/")).resolve()
