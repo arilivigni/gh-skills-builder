@@ -389,7 +389,7 @@ This plugin follows strict semantic versioning:
 `scripts/validate-content.py` guards the conventions this plugin teaches. Run it locally:
 
 ```shell
-python3 -m pip install pyyaml
+python3 -m pip install -r scripts/requirements.txt
 python3 scripts/validate-content.py          # offline checks
 python3 scripts/validate-content.py --online # also verify the pinned toolkit tag resolves
 python3 -m unittest discover -s scripts -p 'test_*.py'

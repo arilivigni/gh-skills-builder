@@ -23,6 +23,9 @@ from datetime import date
 from pathlib import Path
 from urllib.parse import unquote, urlparse
 
+from markdown_it import MarkdownIt
+
+MARKDOWN = MarkdownIt("commonmark")
 ROOT = Path(__file__).resolve().parent.parent
 AGENT_PLUGIN_SCHEMA = "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json"
 AGENT_DIRECTORY = Path("com.github.copilot/agents")
@@ -260,38 +263,16 @@ def check_skill_discovery() -> None:
         check_skill_links(path, content)
 
 
-def scan_fences(content: str) -> tuple[list[str], list[int]]:
-    """Return prose lines and line numbers of fences left open in their container."""
-    prose = []
-    unclosed = []
-    marker = ""
-    quote_depth = opened_at = 0
-    for number, line in enumerate(content.splitlines(), 1):
-        prefix = re.match(r"(?: {0,3}>[ \t]?)*", line)
-        depth = prefix[0].count(">")
-        fence = re.fullmatch(r" {0,3}(`{3,}|~{3,})(.*)", line[prefix.end():])
-        if marker and depth < quote_depth:
-            unclosed.append(opened_at)
-            marker = ""
-        if marker:
-            if depth == quote_depth and fence and fence[1].startswith(marker) and not fence[2].strip():
-                marker = ""
-        elif fence and not (fence[1][0] == "`" and "`" in fence[2]):
-            marker, quote_depth, opened_at = fence[1], depth, number
-        else:
-            prose.append(line)
-    if marker:
-        unclosed.append(opened_at)
-    return prose, unclosed
-
-
 def check_skill_links(path: Path, content: str) -> None:
     """Check inline file links, not examples of learner markup in code spans or fences."""
     directory = path.parent.resolve()
-    lines, _ = scan_fences(content)
-    prose = re.sub(r"`[^`\n]+`", "", "\n".join(lines))
-    for match in re.finditer(r"\[[^\]\n]*\]\([ \t]*(?:<([^>\n]+)>|([^\s)]+))", prose):
-        target = match.group(1) or match.group(2)
+    targets = (
+        token.attrs["href" if token.type == "link_open" else "src"]
+        for block in MARKDOWN.parse(content)
+        for token in block.children or ()
+        if token.type in {"link_open", "image"}
+    )
+    for target in targets:
         try:
             link = urlparse(target)
             if link.scheme or link.netloc or not link.path:
@@ -356,9 +337,15 @@ def check_fence_balance() -> None:
     """
     for path in markdown_files():
         rel = path.relative_to(ROOT)
-        _, unclosed = scan_fences(read(path))
-        for opened_at in unclosed:
-            fail("fences", f"{rel}: unclosed code fence opened at line {opened_at}")
+        for block in MARKDOWN.parse(read(path)):
+            if block.type == "fence":
+                start, end = block.map
+                # The source range includes the opener, content, and (if present) closer.
+                body_lines = block.content.count("\n")
+                if block.content and not block.content.endswith("\n"):
+                    body_lines += 1
+                if end - start == 1 + body_lines:
+                    fail("fences", f"{rel}: unclosed code fence opened at line {start + 1}")
 
 
 def check_yaml_blocks() -> None:

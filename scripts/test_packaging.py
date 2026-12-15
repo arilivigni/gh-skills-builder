@@ -172,6 +172,10 @@ class PackagingTests(unittest.TestCase):
             "```markdown\n[Example](../example.md)\n````\n",
             "~~~markdown\n[Example](../example.md)\n~~~~\n",
             "> > ```markdown\n> > [Example](../example.md)\n",
+            "1. ```markdown\n   [Example](../example.md)\n   ```\n\n",
+            "1. Outer\n   1. Inner\n\n      ```\n      [Example](../example.md)\n      ```\n\n",
+            "``a `literal` [Example](../example.md)``\n",
+            "`line one\n[Example](../example.md)`\n",
         ):
             with self.subTest(text=text):
                 validator.failures.clear()
@@ -180,6 +184,12 @@ class PackagingTests(unittest.TestCase):
                     ["[skills] skills/github-skills-outline/SKILL.md: link outside skill directory: ../bad.md"],
                     validator.failures,
                 )
+
+    def test_links_with_parentheses_resolve_to_the_complete_filename(self):
+        skill = self.root / "skills/github-skills-outline/SKILL.md"
+        (skill.parent / "guide(advanced).md").touch()
+        validator.check_skill_links(skill, r"[Guide](guide(advanced).md) [Escaped](guide\(advanced\).md)")
+        self.assertEqual([], validator.failures)
 
     def test_valid_yaml_frontmatter_formats_are_accepted(self):
         for path, name, check in (
