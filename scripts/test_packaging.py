@@ -191,6 +191,16 @@ class PackagingTests(unittest.TestCase):
         validator.check_skill_links(skill, r"[Guide](guide(advanced).md) [Escaped](guide\(advanced\).md)")
         self.assertEqual([], validator.failures)
 
+    def test_semicolon_is_part_of_the_reference_filename(self):
+        skill = self.root / "skills/github-skills-outline/SKILL.md"
+        (skill.parent / "guide;v2.md").touch()
+        (skill.parent / "other.md").touch()
+        validator.check_skill_links(skill, "[Guide](guide;v2.md) [Missing](other.md;v2)")
+        self.assertEqual(
+            ["[skills] skills/github-skills-outline/SKILL.md: missing skill reference: other.md;v2"],
+            validator.failures,
+        )
+
     def test_valid_yaml_frontmatter_formats_are_accepted(self):
         for path, name, check in (
             (self.root / "skills/github-skills-outline/SKILL.md",

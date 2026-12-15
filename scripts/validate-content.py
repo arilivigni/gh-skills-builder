@@ -21,7 +21,7 @@ import sys
 import textwrap
 from datetime import date
 from pathlib import Path
-from urllib.parse import unquote, urlparse
+from urllib.parse import unquote, urlsplit
 
 from markdown_it import MarkdownIt
 
@@ -274,7 +274,7 @@ def check_skill_links(path: Path, content: str) -> None:
     )
     for target in targets:
         try:
-            link = urlparse(target)
+            link = urlsplit(target)
             if link.scheme or link.netloc or not link.path:
                 continue
             relative = Path(unquote(link.path))
@@ -1165,7 +1165,7 @@ def check_readme_links() -> None:
         clean = target.strip()
         if not clean or clean.startswith(("#", "http://", "https://", "mailto:")):
             continue
-        path_part = urlparse(clean).path
+        path_part = urlsplit(clean).path
         if not path_part:
             continue
         resolved = (root / path_part.lstrip("/")).resolve()
