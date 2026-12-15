@@ -260,11 +260,36 @@ def check_skill_discovery() -> None:
         check_skill_links(path, content)
 
 
+def scan_fences(content: str) -> tuple[list[str], list[int]]:
+    """Return prose lines and line numbers of fences left open in their container."""
+    prose = []
+    unclosed = []
+    marker = ""
+    quote_depth = opened_at = 0
+    for number, line in enumerate(content.splitlines(), 1):
+        prefix = re.match(r"(?: {0,3}>[ \t]?)*", line)
+        depth = prefix[0].count(">")
+        fence = re.fullmatch(r" {0,3}(`{3,}|~{3,})(.*)", line[prefix.end():])
+        if marker and depth < quote_depth:
+            unclosed.append(opened_at)
+            marker = ""
+        if marker:
+            if depth == quote_depth and fence and fence[1].startswith(marker) and not fence[2].strip():
+                marker = ""
+        elif fence and not (fence[1][0] == "`" and "`" in fence[2]):
+            marker, quote_depth, opened_at = fence[1], depth, number
+        else:
+            prose.append(line)
+    if marker:
+        unclosed.append(opened_at)
+    return prose, unclosed
+
+
 def check_skill_links(path: Path, content: str) -> None:
     """Check inline file links, not examples of learner markup in code spans or fences."""
     directory = path.parent.resolve()
-    prose = re.sub(r"^ {0,3}(`{3,}|~{3,})[^\n]*\n.*?^ {0,3}\1[ \t]*$", "", content, flags=re.M | re.S)
-    prose = re.sub(r"`[^`\n]+`", "", prose)
+    lines, _ = scan_fences(content)
+    prose = re.sub(r"`[^`\n]+`", "", "\n".join(lines))
     for match in re.finditer(r"\[[^\]\n]*\]\([ \t]*(?:<([^>\n]+)>|([^\s)]+))", prose):
         target = match.group(1) or match.group(2)
         try:
@@ -331,24 +356,8 @@ def check_fence_balance() -> None:
     """
     for path in markdown_files():
         rel = path.relative_to(ROOT)
-        depth = 0
-        opened_at = 0
-        opener = 0
-        opened_quoted = False
-        for number, raw in enumerate(read(path).splitlines(), 1):
-            # Normalize any blockquote prefix ("> ", ">> ", ">") before matching.
-            stripped = re.sub(r"^(\s*>)+\s?", "", raw)
-            quoted = stripped != raw
-            match = re.match(r"^ {0,3}(`{3,})(.*)$", stripped)
-            if not match:
-                continue
-            ticks, info = len(match.group(1)), match.group(2).strip()
-            if depth == 0:
-                depth, opened_at, opener, opened_quoted = 1, number, ticks, quoted
-            elif not info and ticks >= opener and quoted == opened_quoted:
-                # Only a fence at the same quote depth can close the opener.
-                depth = 0
-        if depth != 0:
+        _, unclosed = scan_fences(read(path))
+        for opened_at in unclosed:
             fail("fences", f"{rel}: unclosed code fence opened at line {opened_at}")
 
 

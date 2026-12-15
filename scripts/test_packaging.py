@@ -165,6 +165,22 @@ class PackagingTests(unittest.TestCase):
                 validator.check_skill_discovery()
                 self.assert_failure(error)
 
+    def test_skill_links_around_markdown_fences(self):
+        skill = self.root / "skills/github-skills-outline/SKILL.md"
+        for text in (
+            "> ```markdown\n> > ```\n> [Example](../example.md)\n> ```\n",
+            "```markdown\n[Example](../example.md)\n````\n",
+            "~~~markdown\n[Example](../example.md)\n~~~~\n",
+            "> > ```markdown\n> > [Example](../example.md)\n",
+        ):
+            with self.subTest(text=text):
+                validator.failures.clear()
+                validator.check_skill_links(skill, text + "[Bad](../bad.md)\n```\ncode\n```\n")
+                self.assertEqual(
+                    ["[skills] skills/github-skills-outline/SKILL.md: link outside skill directory: ../bad.md"],
+                    validator.failures,
+                )
+
     def test_valid_yaml_frontmatter_formats_are_accepted(self):
         for path, name, check in (
             (self.root / "skills/github-skills-outline/SKILL.md",
